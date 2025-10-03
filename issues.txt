@@ -1,0 +1,8 @@
+so pawn 2 up breaks stuff? i think the move in board is incomplete so the en passant cases are flawed.
+
+
+
+another issue is the way im storing moves rn
+i should store it in a Move struct or maybe even object and have a SpecialMove struct inherit so we can put castling/en passant in there,
+then we can just wrap this in a move unmove structure and were done
+

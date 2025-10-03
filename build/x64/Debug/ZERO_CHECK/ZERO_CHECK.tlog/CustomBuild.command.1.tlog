@@ -1,0 +1,10 @@
+^C:\USERS\MAANA\DOCUMENTS\CODING_PROJECTS\CPP_PROJECTS\CHESS\BUILD\CMAKEFILES\0B2C9A95B31332B5743170BBD3C659B3\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/maana/Documents/coding_projects/cpp_projects/chess -BC:/Users/maana/Documents/coding_projects/cpp_projects/chess/build --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/Users/maana/Documents/coding_projects/cpp_projects/chess/build/scene_opengl.sln
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
