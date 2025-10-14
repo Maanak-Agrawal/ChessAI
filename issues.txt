@@ -1,8 +1,7 @@
-so pawn 2 up breaks stuff? i think the move in board is incomplete so the en passant cases are flawed.
+catling no work
+queen no work
+bishop no work
 
-
-
-another issue is the way im storing moves rn
-i should store it in a Move struct or maybe even object and have a SpecialMove struct inherit so we can put castling/en passant in there,
-then we can just wrap this in a move unmove structure and were done
-
+queen moves diagonal up left hits pawn and then can move down left for some reason
+bishop cant take on the left/right walls
+castling is all messed up

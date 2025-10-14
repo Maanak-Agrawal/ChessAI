@@ -15,7 +15,6 @@
 #define OFFSETX tilesize + tilesize / 2
 #define OFFSETY tilesize + tilesize / 2
 
-// this is also wrong lol. IM REALLY FRUSTRATED RN!
 void toScreen(uint64_t& pieces, const int& tilesize, std::vector<std::array<float, 2>> &out)
 {
     uint64_t bitboard = pieces;
@@ -303,7 +302,4 @@ int main()
     glfwTerminate();
     return 0;
 }
-
-
-
 

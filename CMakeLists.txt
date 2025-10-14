@@ -1,5 +1,7 @@
-set(CMAKE_TOOLCHAIN_FILE "C:/Users/maana/vcpkg/scripts/buildsystems/vcpkg.cmake" CACHE STRING "Vcpkg toolchain file")
-set(VCPKG_TARGET_TRIPLET "x64-windows-static" CACHE STRING "Vcpkg target triplet")
+# Include local CMake config if it exists
+if(EXISTS "${CMAKE_SOURCE_DIR}/CMakeLocal.cmake")
+    include("${CMAKE_SOURCE_DIR}/CMakeLocal.cmake")
+endif()
 
 cmake_minimum_required(VERSION 3.21)
 project(scene_opengl)

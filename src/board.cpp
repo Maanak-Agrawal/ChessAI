@@ -436,7 +436,7 @@ void Board::pawnLegalMoves(const int sourceIndex, std::vector<int>& out)
 void Board::bishopLegalMoves(const int sourceIndex, std::vector<int>& out, const int piece)
 {
     bool white = whiteOccupied(sourceIndex);
-    
+
     auto checkInDirection = [&](int direction)
     {
         int target = sourceIndex;
@@ -444,12 +444,12 @@ void Board::bishopLegalMoves(const int sourceIndex, std::vector<int>& out, const
         {
             target += direction;
 
-            if (target < 0 || target >= 64) break;
+            // if we are past left wall or past right wall?
+            if (target < 0 || target > 63) break;
             if (direction == -7 && target % 8 == 0) break;
             if (direction == 7 && target % 8 == 7) break;
             if (direction == -9 && target % 8 == 0) break;
             if (direction == 9 && target % 8 == 7) break;
-            
 
             bool opponent = white ? blackOccupied(target) : whiteOccupied(target);
             bool empty = !occupied(target);
@@ -505,99 +505,6 @@ void Board::rookLegalMoves(const int sourceIndex, std::vector<int>& out, const i
     checkInDirection(1);   // right
     checkInDirection(-8);  // up
     checkInDirection(8);   // down
-
-
-    // THIS NEEDS TO MOVE TO THE KING (will need some modifications to work)
-    // castling rules: rook & king never moved, rook can see king, king doesnt move through or into check
-    if (!kingMoved(white))
-    {
-        // we know king hasnt moved now
-
-        if (white)
-        {
-            // check if the back left white rook has moved ever
-            if (sourceIndex == 0 && !whiteRooksMoved[0])
-            {
-                // we can castle queenside if we can see the king, so loop to the right and see if anything is occupying
-                for (int i = 1; i < 4; i++)
-                {
-                    if (occupied(i))
-                    {
-                        return;
-                    }
-                }
-                
-                // we can castle UNLESS it causes check
-                if (!(causesCheck(0, 3, Rook) || causesCheck(4, 3, King) || causesCheck(4, 2, King))) 
-                {
-                    // we can castle (covers rook move)
-                    out.push_back(3);
-                }            
-            }
-            // same process on back right
-            else if (sourceIndex == 7 && !whiteRooksMoved[1])
-            {
-                for (int i = 5; i < 7; i++)
-                {
-                    if (occupied(i))
-                    {
-                        return;
-                    }
-                }
-    
-                // we can castle unless it causes check:
-                if (!(causesCheck(7, 5, Rook) || causesCheck(4, 5, King) || causesCheck(4, 6, King))) 
-                {
-                    // we can castle (covers rook move)
-                    out.push_back(5);
-                }
-            }    
-
-        }
-
-        // repeat for black rooks
-        else
-        {
-            if (sourceIndex == 56 && !blackRooksMoved[0])
-            {
-                for (int i = 57; i < 60; i++)
-                {
-                    if (occupied(i))
-                    {
-                        return;
-                    }
-                }
-                
-                // we can castle UNLESS it causes check
-                if (!(causesCheck(56, 59, Rook) || causesCheck(60, 59, King) || causesCheck(60, 58, King))) 
-                {
-                    // we can castle (covers rook move)
-                    out.push_back(59);
-                }            
-            }
-     
-            else if (sourceIndex == 63 && !blackRooksMoved[1])
-            {
-                for (int i = 61; i < 63; i++)
-                {
-                    if (occupied(i))
-                    {
-                        return;
-                    }
-                }
-    
-                // we can castle unless it causes check:
-                if (!(causesCheck(63, 61, Rook) || causesCheck(60, 61, King) || causesCheck(60, 62, King))) 
-                {
-                    // we can castle (covers rook move)
-                    out.push_back(61);
-                }
-            }
-
-        }
-
-
-    }    
 
 }
 
@@ -663,6 +570,85 @@ void Board::kingLegalMoves(const int sourceIndex, std::vector<int>& out)
     }
 
     // CASTLING: handled below (if you want castling support, see next section)
+    if (!kingMoved(white))
+    {
+        // we know king no move, so check for eyesight to rook?
+        if (white)
+        {
+            if (!whiteRooksMoved[0])
+            {
+                // we can castle queenside if we can see the rook?
+                for (int i = 1; i < 4; i++)
+                {
+                    if (occupied(i))
+                    {
+                        return;
+                    }
+                }
+
+                // we can castle UNLESS it causes check
+                if (!(causesCheck(0, 3, Rook) || causesCheck(4, 3, King) || causesCheck(4, 2, King))) 
+                {
+                    // we can castle (covers rook move)
+                    out.push_back(3);
+                }
+            }
+
+            else if (!whiteRooksMoved[1])
+            {
+                for (int i = 5; i < 7; i++)
+                {
+                    if (occupied(i))
+                    {
+                        return;
+                    }
+                }
+
+                if (!(causesCheck(7, 5, Rook) || causesCheck(4, 5, King) || causesCheck(4, 6, King))) 
+                {
+                    // we can castle (covers rook move)
+                    out.push_back(5);
+                }
+            }
+        }
+
+        else
+        {
+            if (!blackRooksMoved[0])
+            {
+                for (int i = 57; i < 60; i++)
+                {
+                    if (occupied(i))
+                    {
+                        return;
+                    }
+                }
+
+                if (!causesCheck(56, 59, Rook) || causesCheck(60, 59, King) || causesCheck(60, 58, King)) 
+                {
+                    // we can castle (covers rook move)
+                    out.push_back(59);
+                }
+            }
+
+            else if (!blackRooksMoved[1])
+            {
+                for (int i = 61; i < 63; i++)
+                {
+                    if (occupied(i))
+                    {
+                        return;
+                    }
+                }
+
+                if (!(causesCheck(63, 61, Rook) || causesCheck(60, 61, King) || causesCheck(60, 62, King))) 
+                {
+                    // we can castle (covers rook move)
+                    out.push_back(61);
+                }
+            }
+        }
+    }
 }
 
 bool Board::causesCheck(const int sourceIndex, const int destinationIndex, const int piece)

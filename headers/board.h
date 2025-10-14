@@ -6,7 +6,6 @@
 #include"algorithm"
 #include"intrin.h"
 
-
 struct Board
 {
     uint64_t whitePawns   = 0x000000000000FF00ULL;
@@ -88,8 +87,5 @@ struct Board
     std::vector<int> legalMoves(const int sourceIndex);
 
 };
-
-
-
 
 #endif
