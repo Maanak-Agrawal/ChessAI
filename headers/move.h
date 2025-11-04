@@ -66,7 +66,6 @@ struct Move
         this->capturedPiece = capturedPiece;
     }
 
-
     bool equals(Move other)
     {
         return (

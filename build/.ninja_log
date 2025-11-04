@@ -1,14 +1,11 @@
 # ninja log v6
 81	1034	7834668965909675	CMakeFiles/scene_opengl.dir/openglCode/src/stb.cpp.obj	ad4f7b5ac7e5b26f
 34	1180	7834668965446331	CMakeFiles/scene_opengl.dir/openglCode/src/vbo.cpp.obj	31e4eb5447521bf3
-74	3498	7839834746961347	CMakeFiles/scene_opengl.dir/src/main.cpp.obj	f3f91fc79eaa513
+36	3440	7839880538412985	CMakeFiles/scene_opengl.dir/src/main.cpp.obj	f3f91fc79eaa513
 60	1192	7834668965685753	CMakeFiles/scene_opengl.dir/openglCode/src/window.cpp.obj	f121ff8b4c985849
 47	1228	7834668965528055	CMakeFiles/scene_opengl.dir/openglCode/src/vao.cpp.obj	f2e1c670da545cad
 93	1276	7834668966030368	CMakeFiles/scene_opengl.dir/openglCode/src/texture.cpp.obj	b3e382dfd4cb0551
 69	1537	7834668965805964	CMakeFiles/scene_opengl.dir/openglCode/src/shaderProgram.cpp.obj	f93447793a3f9216
 21	682	7835579892411563	CMakeFiles/scene_opengl.dir/src/board.cpp.obj	b4618ee5b926e2f6
-3499	5652	7839834781173623	scene_opengl.exe	c67ab3f44be42770
-59	1778	7839834746804770	CMakeFiles/scene_opengl.dir/src/boardRefactored.cpp.obj	5434fe56b3d02ea3
-23	2187	7839880538321297	CMakeFiles/scene_opengl.dir/src/boardRefactored.cpp.obj	5434fe56b3d02ea3
-36	3440	7839880538412985	CMakeFiles/scene_opengl.dir/src/main.cpp.obj	f3f91fc79eaa513
 3441	6888	7839880572485796	scene_opengl.exe	c67ab3f44be42770
+23	2187	7839880538321297	CMakeFiles/scene_opengl.dir/src/boardRefactored.cpp.obj	5434fe56b3d02ea3

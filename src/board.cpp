@@ -1,5 +1,8 @@
 #include"board.h"
+#include"move.h"
 
+// MOST OF THESE ARE 'private' functions
+// Helpers to get Specific pieces, and help make bitboard manipulation a bit easier
 std::vector<int> Board::bitboardToIndices(uint64_t bitboard)
 {
     std::vector<int> indices;
@@ -33,7 +36,7 @@ std::vector<int> Board::getPieces(int pieceType, bool white) const
     return bitboardToIndices(bitboard);
 }
 
-uint64_t* Board::getBitboardRef(int piece, bool white)
+uint64_t* Board::getBitboardRef(const int piece, bool white)
 {
     switch(piece)
     {
@@ -47,6 +50,7 @@ uint64_t* Board::getBitboardRef(int piece, bool white)
     return nullptr;
 }
 
+// Helpers to get the bitboards of all related pieces
 uint64_t Board::allWhite() const
 {
     return whitePawns | whiteKnights | whiteBishops | whiteRooks | whiteQueens | whiteKings;
@@ -62,16 +66,8 @@ uint64_t Board::allPieces() const
     return (allWhite() | allBlack());
 }
 
-bool Board::kingMoved(bool white) const
-{
-    if (white)
-    {
-        return whiteKingMoved;
-    }
 
-    return blackKingMoved;
-}
-
+// Helpers to get status or occupation of specific squares
 bool Board::occupied(const int index) const
 {
     return (allPieces() & (1ULL << index)) != 0;
@@ -87,6 +83,17 @@ bool Board::blackOccupied(const int index) const
     return (allBlack() & (1ULL << index)) != 0;
 }
 
+bool Board::kingMoved(bool white) const
+{
+    if (white)
+    {
+        return whiteKingMoved;
+    }
+
+    return blackKingMoved;
+}
+
+// Helpers for check and general attacking stuff
 bool Board::isIndexAttacked(const int index) const
 {
     const bool blackPiece = blackOccupied(index);
@@ -236,12 +243,11 @@ bool Board::isIndexAttacked(const int index) const
     return false;
 }
 
+// Does not check en passant
 bool Board::detectCapture(int destinationIndex, bool moverWhite, int &capturedPieceType)
 {
     uint64_t destinationMask = 1ULL << destinationIndex;
     const bool opponentWhite = !moverWhite;
-    if (occupied(destinationIndex))
-    {
         for (int p = Pawn; p <= King; ++p)
         {
             uint64_t bitboard = *getBitboardRef(p, opponentWhite);
@@ -251,406 +257,13 @@ bool Board::detectCapture(int destinationIndex, bool moverWhite, int &capturedPi
                 return true;
             }
         }
-    }
+    capturedPieceType = -1;
     return false;
 }
 
-int Board::indexOf(int x, int y) const
-{
-    return y * 8 + x;
-}
 
-void Board::movePiece(uint64_t& bitboard, const int sourceIndex, const int destinationIndex)
-{
-    int type;
-    const bool white = whiteOccupied(sourceIndex);
-    if (white != whiteTurn)
-    {
-        return;
-    }
-    whiteTurn = !whiteTurn;
-    
-    if (detectCapture(destinationIndex, white, type))
-    {
-        uint64_t &opponentBitboard = *getBitboardRef(type, !white);
-        opponentBitboard &= ~(1ULL << destinationIndex);
-    }
-    
-
-    // check if the piece is a pawn or not.
-    uint64_t *pawnBitboard = getBitboardRef(Pawn, white);
-    if (pawnBitboard && (*pawnBitboard & bitboard))
-    {
-        // we know that the piece is a pawn.
-
-        // lets see if the PAWN excecuted an en passant capture.
-        if (destinationIndex - 8 == enPassantSquare || destinationIndex + 8 == enPassantSquare)
-        {
-            // they DID capture, so lets remove the pawn (on en passant.)
-            uint64_t &opponentBitboard = *getBitboardRef(Pawn, !white);
-            opponentBitboard &= ~(1ULL << enPassantSquare);
-        }
-        
-        // store en passant (if applicable)
-        if (sourceIndex + 16 == destinationIndex || sourceIndex - 16 == destinationIndex)
-        {
-            enPassantSquare = destinationIndex;
-        }
-    }
-
-    // reset en passant status (since we are done with the checks)
-    if (enPassantSquare != destinationIndex)
-    {
-        enPassantSquare = -1;
-    }
-
-    // MOVING LOGIC (moving to the other stuff)
-    if (!kingMoved(white))
-    {
-        // check if the piece is a rook or not (remove castling from that rook)
-        uint64_t *rookBitboard = getBitboardRef(Rook, white);
-        if (rookBitboard && (*rookBitboard & bitboard)) 
-        {
-
-            // the logic for CHECKING if rooks can move
-            if (white)
-            {
-                if (sourceIndex == 0)
-                {
-                    if (destinationIndex == 3 && !whiteRooksMoved[0]) 
-                    {
-                        std::cout << "WHITE CAN CASTLE ON LEFT";
-                    }
-                    // regardless white left rook cant move
-                    whiteRooksMoved[0] = true;
-                }
-                else if (sourceIndex == 7)
-                {
-                    if (destinationIndex == 5 && !whiteRooksMoved[1])
-                    {
-                        std::cout << "WHITE CAN CASTLE ON RIGHT";
-                    }
-                    whiteRooksMoved[1] = true;                    
-                }
-            }
-            else 
-            {
-                if (sourceIndex == 56)
-                {
-                    if (destinationIndex == 59 && !blackRooksMoved[0])
-                    {
-                        std::cout << "BLACK CAN CASTLE ON LEFT";
-                    }
-                    blackRooksMoved[0] = true;
-                }
-                else if (sourceIndex == 63)
-                {
-                    if (destinationIndex == 61 && !blackRooksMoved[1])
-                    {
-                        std::cout << "BLACK CAN CASTLE ON RIGHT";
-                    }
-                    blackRooksMoved[1];
-                }
-            }
-            
-        }
-    }
-
-    // final move
-    bitboard &= ~(1ULL << sourceIndex);
-    bitboard |= (1ULL << destinationIndex);
-}
-
-void Board::movePiece(const int sourceIndex, const int destinationIndex) 
-{
-    // find the piece, and then call the other function.
-    const bool white = whiteOccupied(sourceIndex);
-    const uint64_t sourceMask = 1ULL << sourceIndex;
-    uint64_t *refBitboard = nullptr;
-    for (int p = Pawn; p <= King; ++p)
-    {
-        uint64_t* bitboard = getBitboardRef(p, white);
-        if (bitboard && (*bitboard & sourceMask))
-        {
-            refBitboard = bitboard;
-            break;
-        }
-    }
-    movePiece(*refBitboard, sourceIndex, destinationIndex);
-}
-
-void Board::pawnLegalMoves(const int sourceIndex, std::vector<int>& out)
-{
-    bool white = whiteOccupied(sourceIndex);
-
-    const int dir = white ? 8 : -8;
-    const int startRank = white ? 1 : 6;
-    const int rank = sourceIndex / 8;
-    const int file = sourceIndex % 8;
-
-    // single push check
-    if (!occupied(sourceIndex + dir))
-    {
-        if (!causesCheck(sourceIndex, sourceIndex + dir, Pawn)) out.push_back(sourceIndex + dir);
-        // double push check
-        if (rank == startRank && !occupied(sourceIndex + 2 * dir))
-        {
-        if (!causesCheck(sourceIndex, sourceIndex + 2 *  dir, Pawn)) out.push_back(sourceIndex + 2 * dir);
-        }
-    }
-
-    // this is a function declaration
-    auto tryCapture = [&](int offset)
-    {
-        int target = sourceIndex + offset;
-        if (target >= 0 && target < 64)
-        {
-            if (white ? blackOccupied(target) : whiteOccupied(target))
-            {
-                if (!causesCheck(sourceIndex, target, Pawn)) out.push_back(target);
-            }
-        }
-    };
-
-    // diagonal up left
-    if (file > 0) tryCapture(dir - 1);
-    // diagonal up right
-    if (file < 7) tryCapture(dir + 1);
-
-    // en passant checks
-    if (enPassantSquare != -1)
-    {
-        if (file > 0 && sourceIndex - 1 == enPassantSquare)
-        {
-            out.push_back(sourceIndex + dir - 1);
-        }
-
-        if (file < 7 && sourceIndex + 1 == enPassantSquare)
-        {
-            out.push_back(sourceIndex + dir + 1);
-        }
-
-    }
-}
-
-void Board::bishopLegalMoves(const int sourceIndex, std::vector<int>& out, const int piece)
-{
-    bool white = whiteOccupied(sourceIndex);
-
-    auto checkInDirection = [&](int direction)
-    {
-        int target = sourceIndex;
-        while (true)
-        {
-            target += direction;
-
-            // if we are past left wall or past right wall?
-            if (target < 0 || target > 63) break;
-            if (direction == -7 && target % 8 == 0) break;
-            if (direction == 7 && target % 8 == 7) break;
-            if (direction == -9 && target % 8 == 0) break;
-            if (direction == 9 && target % 8 == 7) break;
-
-            bool opponent = white ? blackOccupied(target) : whiteOccupied(target);
-            bool empty = !occupied(target);
-            if (!empty)
-            {
-                if (opponent)
-                {
-                    if (!causesCheck(sourceIndex, target, piece)) out.push_back(target);
-                }
-                break;
-            }
-            if (!causesCheck(sourceIndex, target, piece)) out.push_back(target);
-        }
-    };
-
-    checkInDirection(-7);
-    checkInDirection(7);
-    checkInDirection(-9);
-    checkInDirection(9);
-}
-
-void Board::rookLegalMoves(const int sourceIndex, std::vector<int>& out, const int piece)
-{
-    bool white = whiteOccupied(sourceIndex);
-
-    auto checkInDirection = [&](int direction)
-    {
-        int target = sourceIndex;
-        while (true)
-        {
-            target += direction;
-
-            if (target < 0 || target >= 64) break;
-
-            if (direction == -1 && target % 8 == 7) break; // moved left off board
-            if (direction == 1 && target % 8 == 0) break;  // moved right off board
-            const bool opponent = white ? blackOccupied(target) : whiteOccupied(target);
-            const bool empty = !occupied(target);
-            
-            if (!empty)
-            {
-                if (opponent)
-                {
-                    if (!causesCheck(sourceIndex, target, piece)) out.push_back(target);
-                }
-                break;
-            }
-            if (!causesCheck(sourceIndex, target, piece)) out.push_back(target);
-        }
-    };
-
-    checkInDirection(-1);  // left
-    checkInDirection(1);   // right
-    checkInDirection(-8);  // up
-    checkInDirection(8);   // down
-
-}
-
-void Board::knightLegalMoves(const int sourceIndex, std::vector<int>& out) 
-{
-    bool white = whiteOccupied(sourceIndex);
-    const int file = sourceIndex % 8;
-    const int rank = sourceIndex / 8;
-
-    static constexpr int knightOffsets[8] = {17, 15, 10, 6, -6, -10, -15, -17};
-
-    for (int offset : knightOffsets)
-    {
-        int target = sourceIndex + offset;
-        if (target < 0 || target >= 64) continue;
-
-        int targetFile = target % 8;
-        int targetRank = target / 8;
-
-        int fileDiff = abs(targetFile - file);
-        int rankDiff = abs(targetRank - rank);
-
-        if (!((fileDiff == 1 && rankDiff == 2) || (fileDiff == 2 && rankDiff == 1))) continue;
-
-        // can move if empty or capture opponent
-        if (!occupied(target) || (white ? blackOccupied(target) : whiteOccupied(target)))
-        {
-            if (!causesCheck(sourceIndex, target, Knight)) out.push_back(target);
-        }
-    }
-}
-
-void Board::kingLegalMoves(const int sourceIndex, std::vector<int>& out)
-{
-    const bool white = whiteOccupied(sourceIndex);
-    const int file = sourceIndex % 8;
-    const int rank = sourceIndex / 8;
-
-    static constexpr int kingOffsets[8] = { 1, -1, 8, -8, 9, 7, -7, -9 };
-
-    for (int offset : kingOffsets)
-    {
-        int target = sourceIndex + offset;
-        if (target < 0 || target >= 64) continue;
-
-        int targetFile = target % 8;
-        int targetRank = target / 8;
-
-        int fileDiff = abs(targetFile - file);
-        int rankDiff = abs(targetRank - rank);
-
-        if (fileDiff > 1 || rankDiff > 1) continue;
-
-        bool isOpponent = white ? blackOccupied(target) : whiteOccupied(target);
-        bool isEmpty = !occupied(target);
-        if (!(isEmpty || isOpponent)) continue; // blocked by own piece
-
-        // Don't move into check
-        if (!causesCheck(sourceIndex, target, King))
-        {
-            out.push_back(target);
-        }
-    }
-
-    // CASTLING: handled below (if you want castling support, see next section)
-    if (!kingMoved(white))
-    {
-        // we know king no move, so check for eyesight to rook?
-        if (white)
-        {
-            if (!whiteRooksMoved[0])
-            {
-                // we can castle queenside if we can see the rook?
-                for (int i = 1; i < 4; i++)
-                {
-                    if (occupied(i))
-                    {
-                        return;
-                    }
-                }
-
-                // we can castle UNLESS it causes check
-                if (!(causesCheck(0, 3, Rook) || causesCheck(4, 3, King) || causesCheck(4, 2, King))) 
-                {
-                    // we can castle (covers rook move)
-                    out.push_back(3);
-                }
-            }
-
-            else if (!whiteRooksMoved[1])
-            {
-                for (int i = 5; i < 7; i++)
-                {
-                    if (occupied(i))
-                    {
-                        return;
-                    }
-                }
-
-                if (!(causesCheck(7, 5, Rook) || causesCheck(4, 5, King) || causesCheck(4, 6, King))) 
-                {
-                    // we can castle (covers rook move)
-                    out.push_back(5);
-                }
-            }
-        }
-
-        else
-        {
-            if (!blackRooksMoved[0])
-            {
-                for (int i = 57; i < 60; i++)
-                {
-                    if (occupied(i))
-                    {
-                        return;
-                    }
-                }
-
-                if (!causesCheck(56, 59, Rook) || causesCheck(60, 59, King) || causesCheck(60, 58, King)) 
-                {
-                    // we can castle (covers rook move)
-                    out.push_back(59);
-                }
-            }
-
-            else if (!blackRooksMoved[1])
-            {
-                for (int i = 61; i < 63; i++)
-                {
-                    if (occupied(i))
-                    {
-                        return;
-                    }
-                }
-
-                if (!(causesCheck(63, 61, Rook) || causesCheck(60, 61, King) || causesCheck(60, 62, King))) 
-                {
-                    // we can castle (covers rook move)
-                    out.push_back(61);
-                }
-            }
-        }
-    }
-}
-
+// EDIT THIS TO USE the 'Move' struct
+// Checks if moving from a -> b causes check.
 bool Board::causesCheck(const int sourceIndex, const int destinationIndex, const int piece)
 {
     const bool white = whiteOccupied(sourceIndex);
@@ -709,13 +322,390 @@ bool Board::causesCheck(const int sourceIndex, const int destinationIndex, const
     if (capturedBitboard) *capturedBitboard = capturedCopy;
     if (epCaptured && epCapturedBitboard) *epCapturedBitboard = epCapturedCopy;
 
-    return inCheck; // true means illegal.
+    return inCheck; // true means illegal.    
+}
+
+// Helpers to make move 'objects'
+Move Board::generateMove(const int sourceIndex, const int destIndex, const int pieceType, bool white, Move::MoveType moveType)
+{
+    return Move(sourceIndex, destIndex, pieceType, white, (Move::MoveType)moveType);
+}
+
+Move Board::generateMove(const int sourceIndex, const int destIndex, const int pieceType, bool white, Move::MoveType moveType, const int capturedType)
+{
+    return Move(sourceIndex, destIndex, pieceType, white, (Move::MoveType)moveType, capturedType);
+}
+
+// Finding and determining where piece types can move. This is incomplete and buggy
+// DONE REFACTORING (it uses 'Move' and sends more data than just like the legal indexes.)
+void Board::pawnLegalMoves(const int sourceIndex, std::vector<Move>& out)
+{
+    bool white = whiteOccupied(sourceIndex);
+    
+    const int dir = white ? 8 : -8;
+    const int startRank = white ? 1 : 6;
+    const int rank = sourceIndex / 8;
+    const int file = sourceIndex % 8;
+
+    // single push check
+    int oneStep = sourceIndex + dir;
+    if (oneStep >= 0 && oneStep < 64 && !occupied(oneStep)) {
+        if (!causesCheck(sourceIndex, sourceIndex + dir, Pawn))
+        {
+            // we know its a pawn, source and end, normal move type, and then no capture
+            out.push_back(generateMove(sourceIndex, sourceIndex + dir, Pawn, white, Move::MoveType::Normal));
+        }
+
+        int twoStep = sourceIndex + 2*dir;
+        if (rank == startRank && twoStep >= 0 && twoStep < 64 && !occupied(twoStep)) {
+            if (!causesCheck(sourceIndex, sourceIndex + 2 * dir, Pawn)){
+                out.push_back(generateMove(sourceIndex, sourceIndex + (2 * dir), Pawn, white, Move::MoveType::Normal));
+            }
+        }
+    }
+
+    // this is a function declaration
+    auto tryCapture = [&](int offset)
+    {
+        int target = sourceIndex + offset;
+        if (target >= 0 && target < 64)
+        {
+            int capturedType = -1;
+            if (detectCapture(target, white, capturedType))
+            {
+                if (!causesCheck(sourceIndex, target, Pawn))
+                {
+                    if (capturedType == King)
+                    {
+                        out.push_back(generateMove(sourceIndex, target, Pawn, white, Move::MoveType::Check, capturedType));
+                    }
+                    else
+                    {
+                        out.push_back(generateMove(sourceIndex, target, Pawn, white, Move::MoveType::Capture, capturedType));
+                    }
+                } 
+            }
+        }
+    };
+
+    // diagonal up left
+    if (file > 0) tryCapture(dir - 1);
+    // diagonal up right
+    if (file < 7) tryCapture(dir + 1);
+
+    // en passant checks
+    if (enPassantSquare != -1)
+    {
+        if (file > 0 && sourceIndex - 1 == enPassantSquare)
+        {
+            // en passant negative
+            out.push_back(generateMove(sourceIndex, sourceIndex + 7, Pawn, white, Move::MoveType::EnPassantNegative, Pawn));
+        }
+
+        if (file < 7 && sourceIndex + 1 == enPassantSquare)
+        {
+            // en passant positive
+            out.push_back(generateMove(sourceIndex, sourceIndex + 9, Pawn, white, Move::MoveType::EnPassantPositive, Pawn));
+        }
+
+    }
+}
+
+// THIS IS DONE
+void Board::bishopLegalMoves(const int sourceIndex, std::vector<Move>& out, const int piece)
+{
+    bool white = whiteOccupied(sourceIndex);
+
+    auto checkInDirection = [&](int direction)
+    {
+        int target = sourceIndex;
+        int prevFile;
+        int newFile;
+        while (true)
+        {
+            prevFile = target % 8;
+            target += direction;
+            newFile = target % 8;
+
+            if (target < 0 || target > 63) break; // avoids wrapping past a1 and h8
+            // ` it looks like the 'target % 8 == ...' part was messed up in the 7s.
+            // if (direction == -7 && target % 8 == 7) break; // moving down and right (checks for the right wall)
+            // if (direction == 7 && target % 8 == 0) break; // moving up and left (checks for the left wall)
+            // if (direction == -9 && target % 8 == 0) break; // moving down and left (checks for the left wall)
+            // if (direction == 9 && target % 8 == 7) break; // moving up and right (checks for the right)
+            // this works better than the above 4 ifs
+            if (direction == 9 || direction == -7) { // moving right
+                if (newFile <= prevFile) break;
+            } else if (direction == 7 || direction == -9) { // moving left
+                if (newFile >= prevFile) break;
+            }
+
+            if (white ? whiteOccupied(target) : blackOccupied(target)) break;
+            int capturedPieceType = -1;
+            if (!causesCheck(sourceIndex, target, Bishop))
+            {
+                if (detectCapture(target, white, capturedPieceType))
+                {
+                    if (capturedPieceType == King)
+                    {
+                        out.push_back(generateMove(sourceIndex, target, Bishop, white, Move::MoveType::Check, capturedPieceType));
+                    }
+                    else
+                    {
+                        out.push_back(generateMove(sourceIndex, target, Bishop, white, Move::MoveType::Capture, capturedPieceType));
+                    }
+                    break;
+                }
+                else
+                {
+                    out.push_back(generateMove(sourceIndex, target, Bishop, white, Move::MoveType::Normal));
+                }
+            }
+        }
+    };
+
+    checkInDirection(-7);
+    checkInDirection(7);
+    checkInDirection(-9);
+    checkInDirection(9);
+}
+
+// THIS IS DONE
+void Board::rookLegalMoves(const int sourceIndex, std::vector<Move>& out, const int piece)
+{
+    bool white = whiteOccupied(sourceIndex);
+
+    auto checkInDirection = [&](int direction)
+    {
+        int target = sourceIndex;
+        while (true)
+        {
+            target += direction;
+
+            if (target < 0 || target >= 64) break;
+            if (direction == -1 && target % 8 == 7) break; // moved left off board (on a right wall)
+            if (direction == 1 && target % 8 == 0) break;  // moved right off board (on a left wall)
+            if (white ? whiteOccupied(target) : blackOccupied(target)) break;
+            
+            int capturedType = -1;
+            if (!causesCheck(sourceIndex, target, Rook))
+            {
+                if (detectCapture(target, white, capturedType))
+                {
+                    out.push_back(generateMove(sourceIndex, target, Rook, white, Move::MoveType::Capture, capturedType));
+                    break;
+                }
+                else
+                {
+                    out.push_back(generateMove(sourceIndex, target, Rook, white, Move::MoveType::Normal));
+                }
+            }
+
+        }
+    };
+
+    checkInDirection(-1);  // left
+    checkInDirection(1);   // right
+    checkInDirection(-8);  // up
+    checkInDirection(8);   // down
+
+}
+
+// THIS IS DONE
+void Board::knightLegalMoves(const int sourceIndex, std::vector<Move>& out) 
+{
+    bool white = whiteOccupied(sourceIndex);
+    const int file = sourceIndex % 8;
+    const int rank = sourceIndex / 8;
+
+    static constexpr int knightOffsets[8] = {17, 15, 10, 6, -6, -10, -15, -17};
+
+    for (int offset : knightOffsets)
+    {
+        int target = sourceIndex + offset;
+        if (target < 0 || target > 63) continue;
+        if (white ? whiteOccupied(target) : blackOccupied(target)) continue;
+        
+        int targetFile = target % 8;
+        int targetRank = target / 8;
+        int fileDiff = abs(targetFile - file);
+        int rankDiff = abs(targetRank - rank);
+        if (!((fileDiff == 1 && rankDiff == 2) || (fileDiff == 2 && rankDiff == 1))) continue;
+        
+        int capturedPieceType = -1;
+        if (!causesCheck(sourceIndex, target, Knight))
+        {
+            if (detectCapture(target, white, capturedPieceType))
+            {
+                if (capturedPieceType == King)
+                {
+                    out.push_back(generateMove(sourceIndex, target, Knight, white, Move::MoveType::Check, capturedPieceType));                    
+                }
+                else
+                {
+                    out.push_back(generateMove(sourceIndex, target, Knight, white, Move::MoveType::Capture, capturedPieceType));
+                }
+            }
+            else
+            {
+                out.push_back(generateMove(sourceIndex, target, Knight, white, Move::MoveType::Normal));
+            }
+        }
+
+        // // can move if empty or capture opponent
+        // if (!occupied(target) || (white ? blackOccupied(target) : whiteOccupied(target)))
+        // {
+        //     if (!causesCheck(sourceIndex, target, Knight)) out.push_back(target);
+        // }
+    }
+}
+
+// THIS IS DONE
+void Board::kingLegalMoves(const int sourceIndex, std::vector<Move>& out)
+{
+    const bool white = whiteOccupied(sourceIndex);
+    const int file = sourceIndex % 8;
+    const int rank = sourceIndex / 8;
+
+    static constexpr int kingOffsets[8] = { 1, -1, 8, -8, 9, 7, -7, -9 };
+
+    for (int offset : kingOffsets)
+    {
+        int target = sourceIndex + offset;
+        if (target < 0 || target >= 64) continue;
+        if (white ? whiteOccupied(target) : blackOccupied(target)) continue;
+
+        int targetFile = target % 8;
+        int targetRank = target / 8;
+
+        int fileDiff = abs(targetFile - file);
+        int rankDiff = abs(targetRank - rank);
+
+        if (fileDiff > 1 || rankDiff > 1) continue;
+
+        // bool isOpponent = white ? blackOccupied(target) : whiteOccupied(target);
+        // bool isEmpty = !occupied(target);
+        // if (!(isEmpty || isOpponent)) continue; // blocked by own piece
+
+        // // Don't move into check
+        // if (!causesCheck(sourceIndex, target, King))
+        // {
+        //     out.push_back(target);
+        // }
+
+        int capturedPieceType = -1;
+        if (!causesCheck(sourceIndex, target, King))
+        {
+            if (detectCapture(target, white, capturedPieceType))
+            {
+                out.push_back(generateMove(sourceIndex, target, King, white, Move::MoveType::Capture, capturedPieceType));
+            }
+            else
+            {
+                out.push_back(generateMove(sourceIndex, target, King, white, Move::MoveType::Normal));
+            }
+        }
+    }
+
+
+    /*
+        King hasnt moved,
+        Rook hasnt moved,
+        King can see Rook
+        If king goes from its spot -> destination (one tile at a time), no checks occur
+        If the rook moves from its spot, no checks happen    
+    */
+
+    // CASTLING (dont work)
+    if (!kingMoved(white)) 
+    {
+        if (white)
+        {
+            // switch case
+            if (!whiteRooksMoved[0])
+            {
+                bool good = true;
+                for (int i = 1; i < 4; i++)
+                {
+                    if (occupied(i) || causesCheck(sourceIndex, i, King))
+                    {
+                        good = false;
+                    }
+                }
+                if (good)
+                {
+                    if (!causesCheck(0, 3, Rook))
+                    {
+                        out.push_back(generateMove(sourceIndex, 2, King, white, Move::MoveType::CastleQueenside));
+                    }
+                }
+            }
+            if (!whiteRooksMoved[1])
+            {
+                bool good = true;
+                for (int i = 5; i < 7; i++)
+                {
+                    if (occupied(i) || causesCheck(sourceIndex, i, King))
+                    {
+                        good = false;
+                    }
+                }
+                if (good)
+                {
+                    if (!causesCheck(7, 5, Rook))
+                    {
+                        out.push_back(generateMove(sourceIndex, 6, King, white, Move::MoveType::CastleKingside));
+                    }
+                }
+            }
+        }
+        else
+        {
+            if (!blackRooksMoved[0])
+            {
+                bool good = true;
+                for (int i = 58; i < 60; i++)
+                {
+                    if (occupied(i) || causesCheck(sourceIndex, i, King))
+                    {
+                        good = false;
+                    }
+                }
+                if (good)
+                {
+                    if (!causesCheck(56, 59, Rook))
+                    {
+                        out.push_back(generateMove(sourceIndex, 58, King, white, Move::MoveType::CastleQueenside));
+                    }
+                }
+            }
+            if (!blackRooksMoved[1])
+            {
+                bool good = true;
+                for (int i = 61; i < 63; i++)
+                {
+                    if (occupied(i) || causesCheck(sourceIndex, i, King))
+                    {
+                        good = false;
+                    }
+                }
+                if (good)
+                {
+                    if (!causesCheck(63, 61, Rook))
+                    {
+                        out.push_back(generateMove(sourceIndex, 62, King, white, Move::MoveType::CastleKingside));
+                    }
+                }
+            }
+        }
+    }
     
 }
 
-std::vector<int> Board::legalMoves(const int type, const int sourceIndex) 
+// These are called externally (public functions)
+std::vector<Move> Board::legalMoves(const int type, const int sourceIndex)
 {
-    std::vector<int> moves;
+    std::vector<Move> moves;
     switch(type)
     {
         case Pawn:
@@ -723,7 +713,7 @@ std::vector<int> Board::legalMoves(const int type, const int sourceIndex)
             break;
 
         case Knight:
-        knightLegalMoves(sourceIndex, moves);
+            knightLegalMoves(sourceIndex, moves);
         break;
 
         case Bishop:
@@ -737,6 +727,10 @@ std::vector<int> Board::legalMoves(const int type, const int sourceIndex)
         case Queen:
             rookLegalMoves(sourceIndex, moves, Queen);
             bishopLegalMoves(sourceIndex, moves, Queen);
+            for (Move &move : moves)
+            {
+                move.piece = Queen;
+            }
             break;
 
         case King:
@@ -747,7 +741,7 @@ std::vector<int> Board::legalMoves(const int type, const int sourceIndex)
     return moves;
 }
 
-std::vector<int> Board::legalMoves(const int sourceIndex)
+std::vector<Move> Board::legalMoves(const int sourceIndex)
 {
     const bool white = whiteOccupied(sourceIndex);
     int type = -1;
@@ -763,4 +757,209 @@ std::vector<int> Board::legalMoves(const int sourceIndex)
     }
 
     return legalMoves(type, sourceIndex);
+}
+
+void Board::movePiece(Move move)
+{
+    const bool white = whiteOccupied(move.sourceIndex);
+
+    if (whiteTurn != white)
+    {
+        return;
+    }
+    whiteTurn = !whiteTurn;
+
+    uint64_t sourceMask = 1ULL << move.sourceIndex;
+    uint64_t &movingBitboard = *getBitboardRef(move.piece, white);
+    
+
+
+    if (move.type == Move::MoveType::EnPassantNegative || move.type == Move::MoveType::EnPassantPositive)
+    {
+        // compute the ep capture index (the pawn that is removed)
+        int epCapIdx = white ? (move.destinationIndex - 8) : (move.destinationIndex + 8);
+        uint64_t &oppPawns = *getBitboardRef(Pawn, !white);
+        oppPawns &= ~(1ULL << epCapIdx);
+    }
+    else
+    {
+        int capturedType;
+        if (detectCapture(move.destinationIndex, white, capturedType))
+        {
+            uint64_t &oppBitboard = *getBitboardRef(capturedType, !white);
+            oppBitboard &= ~(1ULL << move.destinationIndex);
+        }
+    }
+
+    // special type moves now:
+    if (move.piece == Pawn)
+    {
+        enPassantSquare = -1;
+        if (move.sourceIndex + 16 == move.destinationIndex || move.sourceIndex - 16 == move.destinationIndex)
+        {
+            enPassantSquare = move.destinationIndex;
+
+            movingBitboard &= ~(1ULL << move.sourceIndex);
+            movingBitboard |= (1ULL << move.destinationIndex);
+        }
+        else if (move.type == Move::MoveType::Promotion)
+        {
+            movingBitboard &= ~(1ULL << move.sourceIndex);
+            uint64_t &promBitboard = *getBitboardRef(move.promotionPiece, white);
+            promBitboard |= (1ULL << move.destinationIndex);
+        }
+        else
+        {
+            movingBitboard &= ~(1ULL << move.sourceIndex);
+            movingBitboard |= (1ULL << move.destinationIndex);
+        }
+    }
+    else if (move.piece == King)
+    {
+        if (white)
+        {
+            whiteKingMoved = true;
+        }
+        else
+        {
+            blackKingMoved = true;
+        }
+        
+        if (move.type == Move::MoveType::CastleKingside)
+        {
+            // we move 2 to the right, and then move the rook 2 to the left
+            movingBitboard &= ~(1ULL << move.sourceIndex);
+            movingBitboard |= (1ULL << move.destinationIndex);
+
+            uint64_t &rookBitboard = *getBitboardRef(Rook, white);
+            rookBitboard &= ~(1ULL << (move.destinationIndex + 1));
+            rookBitboard |= (1ULL << (move.sourceIndex + 1));
+        }
+        else if (move.type == Move::MoveType::CastleQueenside)
+        {
+            // king 2 to the left, rook 1 to the right of that
+            movingBitboard &= ~(1ULL << move.sourceIndex);
+            movingBitboard |= (1ULL << move.destinationIndex);
+
+            uint64_t &rookBitboard = *getBitboardRef(Rook, white);
+            rookBitboard &= ~(1ULL << (move.destinationIndex - 2));
+            rookBitboard |= (1ULL << (move.destinationIndex + 1));
+        }
+        else
+        {
+            // just move normally
+            movingBitboard &= ~(1ULL << move.sourceIndex);
+            movingBitboard |= (1ULL << move.destinationIndex);
+        }
+    }
+    else if (move.piece == Rook)
+    {
+        // just save data that it HAS moved and then do the default case.
+        if (move.sourceIndex % 8 == 0)
+        {
+            if (white) whiteRooksMoved[0] = true;
+            else blackRooksMoved[0] = true;
+        }
+        else if (move.sourceIndex % 8 == 7)
+        {
+            if (white) whiteRooksMoved[1] = true;
+            else blackRooksMoved[1] = true;
+        }
+
+        movingBitboard &= ~(1ULL << move.sourceIndex);
+        movingBitboard |= (1ULL << move.destinationIndex);
+    }
+    else
+    {
+        movingBitboard &= ~(1ULL << move.sourceIndex);
+        movingBitboard |= (1ULL << move.destinationIndex);
+    }
+
+}
+
+// Mostly for debugging but if it must be used then use it
+int Board::indexOf(int x, int y) const
+{
+    return y * 8 + x;
+}
+
+
+// determining board status
+bool Board::stalemateInternal(const bool white)
+{
+    for (int p = Pawn; p <= King; p++)
+    {
+        for (int index : getPieces(p, white))
+        {
+            if (legalMoves(p, index).size() > 0)
+            {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
+bool Board::checkmate(const bool white)
+{   
+    // if we can move its not checkmate
+    if (!stalemateInternal(white))
+    {
+        return false;
+    }
+
+    // get the kings square
+    const int kingIdx = getPieces(King, white).at(0);
+    for (int p = Pawn; p <= King; p++)
+    {
+        // we want to see if moving from piece to piece 
+        for (int pieceIdx : getPieces(p, !white))
+        {
+            for (Move &move : legalMoves(p, pieceIdx))
+            {
+                if (move.type == Move::MoveType::Check)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+
+    return false;
+}
+
+bool Board::stalemate(const bool white)
+{
+    return stalemateInternal(white) && !checkmate(white);
+}
+
+
+// for the FEN encoder/decoder
+void Board::wipeBoard()
+{
+    whitePawns &= 1ULL;
+    whiteKnights &= 1ULL;
+    whiteBishops &= 1ULL;
+    whiteRooks &= 1ULL;
+    whiteQueens &= 1ULL;
+    whiteKings &= 1ULL;
+    
+    blackPawns &= 1ULL;
+    blackKnights &= 1ULL;
+    blackBishops &= 1ULL;
+    blackRooks &= 1ULL;
+    blackQueens &= 1ULL;
+    blackKings &= 1ULL;
+
+    whiteKingMoved = false;
+    blackKingMoved = false;
+    enPassantSquare = -1;
+    whiteTurn = true;
+
+    whiteRooksMoved[0] = false;
+    whiteRooksMoved[1] = false;
+
+    blackRooksMoved[0] = false;
+    blackRooksMoved[1] = false;
 }

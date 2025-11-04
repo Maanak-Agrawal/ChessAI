@@ -251,7 +251,7 @@ int main()
                 }
                 else
                 {
-                    legalMoves = board.legalMovesRef(moveIndex);
+                    legalMoves = board.legalMoves(moveIndex);
                     if (legalMoves.size() > 0)
                     {
                         selectedPiece = moveIndex;

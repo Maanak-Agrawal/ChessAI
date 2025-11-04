@@ -77,27 +77,16 @@ struct Board
     // AFTER REFACTORING
     void movePiece(Move move);
 
-    // BEFORE REFACTORING
-    void pawnLegalMoves(const int sourceIndex, std::vector<int>& out);
-
-    void bishopLegalMoves(const int sourceIndex, std::vector<int>& out, const int piece);
-
-    void rookLegalMoves(const int sourceIndex, std::vector<int>& out, const int piece);
-
-    void knightLegalMoves(const int sourceIndex, std::vector<int>& out);
-
-    void kingLegalMoves(const int sourceIndex, std::vector<int>& out);
-
     // AFTER REFACTORING
-    void pawnLegalMovesRef(const int sourceIndex, std::vector<Move>& out);
+    void pawnLegalMoves(const int sourceIndex, std::vector<Move>& out);
 
-    void bishopLegalMovesRef(const int sourceIndex, std::vector<Move>& out, const int piece);
+    void bishopLegalMoves(const int sourceIndex, std::vector<Move>& out, const int piece);
 
-    void rookLegalMovesRef(const int sourceIndex, std::vector<Move>& out, const int piece);
+    void rookLegalMoves(const int sourceIndex, std::vector<Move>& out, const int piece);
 
-    void knightLegalMovesRef(const int sourceIndex, std::vector<Move>& out);
+    void knightLegalMoves(const int sourceIndex, std::vector<Move>& out);
 
-    void kingLegalMovesRef(const int sourceIndex, std::vector<Move>& out);
+    void kingLegalMoves(const int sourceIndex, std::vector<Move>& out);
 
     bool causesCheck(const int sourceIndex, const int destinationIndex, const int piece);
 
@@ -105,15 +94,9 @@ struct Board
     bool stalemate(const bool white);
     bool checkmate(const bool white);
 
-    // BEFORE REFACTORING
-    std::vector<int> legalMoves(const int type, const int sourceIndex);
+    std::vector<Move> legalMoves(const int type, const int sourceIndex);
 
-    std::vector<int> legalMoves(const int sourceIndex);
-    
-    // AFTER REFACTORING
-    std::vector<Move> legalMovesRef(const int type, const int sourceIndex);
-
-    std::vector<Move> legalMovesRef(const int sourceIndex);
+    std::vector<Move> legalMoves(const int sourceIndex);
 
     Move generateMove(const int sourceIndex, const int destIndex, const int pieceType, bool white, Move::MoveType moveType);
     Move generateMove(const int sourceIndex, const int destIndex, const int pieceType, bool white, Move::MoveType moveType, const int capturedType);

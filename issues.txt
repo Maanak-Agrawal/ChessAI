@@ -1,11 +1,3 @@
-catling no work
-queen no work
-bishop no work
+No current issues
 
-queen moves diagonal up left hits pawn and then can move down left for some reason
-bishop cant take on the left/right walls
-castling is all messed up (doesnt work at all)
 
-bug in bishops legal moves somwehere cause the queen cant take pawns on the h file (index 55) on diagonals (no idea why>?)
-
-check ternary operators on lines 424, 462, 512, (might be swapping the boolean statement's order)

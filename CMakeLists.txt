@@ -17,8 +17,7 @@ add_executable(scene_opengl
     openglCode/src/shaderProgram.cpp
     openglCode/src/stb.cpp
     openglCode/src/texture.cpp
-    # src/board.cpp
-    src/boardRefactored.cpp
+    src/board.cpp
     src/main.cpp
 )
 
