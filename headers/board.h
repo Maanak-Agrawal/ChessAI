@@ -6,6 +6,8 @@
 #include"algorithm"
 #include"intrin.h"
 
+#include"move.h"
+
 struct Board
 {
     uint64_t whitePawns   = 0x000000000000FF00ULL;
@@ -66,10 +68,16 @@ struct Board
 
     int indexOf(int x, int y) const;
 
+    
+    // BEFORE REFACTORING
     void movePiece(uint64_t& bitboard, const int sourceIndex, const int destinationIndex);
 
     void movePiece(const int sourceIndex, const int destinationIndex);
 
+    // AFTER REFACTORING
+    void movePiece(Move move);
+
+    // BEFORE REFACTORING
     void pawnLegalMoves(const int sourceIndex, std::vector<int>& out);
 
     void bishopLegalMoves(const int sourceIndex, std::vector<int>& out, const int piece);
@@ -80,11 +88,39 @@ struct Board
 
     void kingLegalMoves(const int sourceIndex, std::vector<int>& out);
 
+    // AFTER REFACTORING
+    void pawnLegalMovesRef(const int sourceIndex, std::vector<Move>& out);
+
+    void bishopLegalMovesRef(const int sourceIndex, std::vector<Move>& out, const int piece);
+
+    void rookLegalMovesRef(const int sourceIndex, std::vector<Move>& out, const int piece);
+
+    void knightLegalMovesRef(const int sourceIndex, std::vector<Move>& out);
+
+    void kingLegalMovesRef(const int sourceIndex, std::vector<Move>& out);
+
     bool causesCheck(const int sourceIndex, const int destinationIndex, const int piece);
 
+    bool stalemateInternal(const bool white);
+    bool stalemate(const bool white);
+    bool checkmate(const bool white);
+
+    // BEFORE REFACTORING
     std::vector<int> legalMoves(const int type, const int sourceIndex);
 
     std::vector<int> legalMoves(const int sourceIndex);
+    
+    // AFTER REFACTORING
+    std::vector<Move> legalMovesRef(const int type, const int sourceIndex);
+
+    std::vector<Move> legalMovesRef(const int sourceIndex);
+
+    Move generateMove(const int sourceIndex, const int destIndex, const int pieceType, bool white, Move::MoveType moveType);
+    Move generateMove(const int sourceIndex, const int destIndex, const int pieceType, bool white, Move::MoveType moveType, const int capturedType);
+
+    // FOR THE FEN DECODING
+    void addPiece(const int index);
+    void wipeBoard();
 
 };
 

@@ -382,7 +382,7 @@ void Board::movePiece(const int sourceIndex, const int destinationIndex)
 void Board::pawnLegalMoves(const int sourceIndex, std::vector<int>& out)
 {
     bool white = whiteOccupied(sourceIndex);
-    
+
     const int dir = white ? 8 : -8;
     const int startRank = white ? 1 : 6;
     const int rank = sourceIndex / 8;
@@ -399,7 +399,7 @@ void Board::pawnLegalMoves(const int sourceIndex, std::vector<int>& out)
         }
     }
 
-    // this is a function declaration btw.
+    // this is a function declaration
     auto tryCapture = [&](int offset)
     {
         int target = sourceIndex + offset;

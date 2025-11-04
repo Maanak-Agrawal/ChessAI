@@ -1,0 +1,44 @@
+board layout
+
+8    56 57 58 59 60 61 62 63
+7    48 49 50 51 52 53 54 55
+6    40 41 42 43 44 45 46 47
+5    32 33 34 35 36 37 38 39
+4    24 25 26 27 28 29 30 31
+3    16 17 18 19 20 21 22 23
+2    8  9  10 11 12 13 14 15
+1    0  1  2  3  4  5  6  7 
+
+     a  b  c  d  e  f  g  h
+
+56 - rook
+57 - knight
+58 - bishop
+59 - queen
+60 - king
+61 - bishop
+62 - knight
+63 - rook
+48->55 - pawns
+
+0 - rook
+1 - knight
+2 - bishop
+3 - queen
+4 - king
+5 - bishop
+6 - knight
+7 - rook
+8->15 - pawns
+
+(mirrored across to other side)
+king side we go from 3 -> 1, (- 2)
+queen side 3 -> 5 (+ 2)
+
+
+
+0 is a1, 63 is h8
+
+black pawns start on a7-h7
+white pawns start on a2-h2
+the rest is self explanatory

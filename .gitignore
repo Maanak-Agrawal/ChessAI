@@ -1,5 +1,3 @@
-#ignore vs, build, and then my opengl code (its unimportant)
+#ignore vs, build
 build/
 .vscode/
-opengl/
-CMakeLocal.cmake

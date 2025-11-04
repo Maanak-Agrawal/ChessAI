@@ -44,7 +44,7 @@ void renderPieces(uint64_t& pieces, VBO& vbo, const int& tilesize)
 int main()
 {
     const int tilesize = 64;
-    const double TARGET_FPS = 10.0;
+    const double TARGET_FPS = 4.0;
     const std::chrono::nanoseconds FRAME_DURATION = std::chrono::nanoseconds(static_cast<long long>(1000000000 / TARGET_FPS));
     auto last_frame_time = std::chrono::high_resolution_clock::now();
 
@@ -120,26 +120,28 @@ int main()
     Texture blackSquare(1, 1, 0.71 * 255, 0.53 * 255, 0.39 * 255, 255, format, wrap, filter);
     Texture opaqueGreenSquare(1, 1, 0.46 * 255, 0.59 * 255, 0.35 * 255, 255, format, wrap, filter);
     std::vector<std::array<float, 2>> data;
-    std::vector<std::array<float, 2>> moveData; // used for overlay.
-    int moveIndex = -1;
+    std::vector<std::array<float, 2>> moveData; // used for overlay
+    // int moveIndex = -1;
     bool overlayOn = false;
 
-    // temp move for testing
-    board.whitePawns    &= ~(1ULL << 11);
-    board.whitePawns    |= (1ULL << 27);
+    int selectedPiece = -1;
+    std::vector<Move> legalMoves;
+
+    // // temp moves for testing
+    // board.whitePawns    &= ~(1ULL << 11);
+    // board.whitePawns    |= (1ULL << 27);
     
-    board.whitePawns    &= ~(1ULL << 9);
-    board.whitePawns    |= (1ULL << 25);
+    // board.whitePawns    &= ~(1ULL << 9);
+    // board.whitePawns    |= (1ULL << 25);
 
-    board.whiteBishops &= ~(1ULL << 2);
-    board.whiteBishops |= (1ULL << 18);
+    // board.whiteBishops &= ~(1ULL << 2);
+    // board.whiteBishops |= (1ULL << 18);
 
-    board.whiteQueens &= ~(1ULL << 3);
-    board.whiteQueens |= (1ULL << 19);
+    // board.whiteQueens &= ~(1ULL << 3);
+    // board.whiteQueens |= (1ULL << 19);
 
-    board.whiteKnights &= ~(1ULL << 1);
-    board.whiteKnights |= (1ULL << 16);
-
+    // board.whiteKnights &= ~(1ULL << 1);
+    // board.whiteKnights |= (1ULL << 16);
 
     // main loop
     while (!window.shouldClose())
@@ -147,7 +149,7 @@ int main()
         glClearColor(0.46f, 0.59f, 0.35f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
 
-        whiteSquare.bind(0);
+        blackSquare.bind(0);
         for (int x = 0; x < 8; x++)
         {
             for (int y = 0; y < 8; y++)
@@ -160,7 +162,7 @@ int main()
         glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<int>(data.size()));
         data.clear();
 
-        blackSquare.bind(0);
+        whiteSquare.bind(0);
         for (int x = 0; x < 8; x++)
         {
             for (int y = 0; y < 8; y++)
@@ -172,8 +174,6 @@ int main()
         instanceVbo.replace((void*)data.data(), (GLsizeiptr)(data.size() * sizeof(std::array<float, 2>)));
         glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<int>(data.size()));
         data.clear();
-
-
 
         whitePawnTexture.bind(0);
         renderPieces(board.whitePawns, instanceVbo, tilesize);
@@ -211,82 +211,86 @@ int main()
         blackKingTexture.bind(0);
         renderPieces(board.blackKings, instanceVbo, tilesize);
 
-        if (glfwGetMouseButton(window.get(), GLFW_MOUSE_BUTTON_LEFT)  == GLFW_PRESS)
+        // re-writing the human playable stuff (because it needs work)
+        bool held = glfwGetMouseButton(window.get(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+        double mx;
+        double my;
+        glfwGetCursorPos(window.get(), &mx, &my);
+        my = window.getHeight() - my;
+        mx = (int)((mx - OFFSETX - tilesize / 2) / tilesize);
+        my = (int)((my - OFFSETY - tilesize / 2) / tilesize);
+
+        if (held)
         {
-            double mx;
-            double my;
-            glfwGetCursorPos(window.get(), &mx, &my);
-            my = window.getHeight() - my;
-            
-            // round to nearest 64th, xignoring offsets.
-            mx = (int)((mx - OFFSETX - tilesize / 2) / tilesize);
-            my = (int)((my - OFFSETY - tilesize / 2) / tilesize);
 
-            if (mx <= 7 && my <= 7 && mx >= 0 && my >= 0)
+            // std::cout << "(" << mx << ", " << my << ")\n";
+
+            // demorgans law this later on (i think compiler auto does that)
+            if (!(mx > 7 || my > 7 || mx < 0 || my < 0))
             {
-                std::cout << mx << ' ' << my << '\n';
-                if (overlayOn)
+                // convert to an index
+                int moveIndex = board.indexOf(mx, my);
+                if (selectedPiece != -1)
                 {
-                    std::cout << "INSIDE OVERLAY!\n";
-
-                    overlayOn = false;
-                    
-                    const int goalIndex = board.indexOf(mx, my);
-                    const char* text = board.whiteOccupied(moveIndex) ? "white" : "black";
-                    const char* text2 = board.whiteTurn ? "white" : "black";
-                    std::cout << "Attempting to moving a " << text << " piece on " << text2 << "'s turn.\n";
-                    std::cout << "\tmoving from " << moveIndex << " to " << goalIndex << "\nLegal indexes: ";
-
-                    // get the index, and move!
-                    for (const int ind : board.legalMoves(moveIndex))
+                    // check if we can move to the selected index:
+                    for (Move &move : legalMoves)
                     {
-                        std::cout << ind << ' ';
-                        if (ind == goalIndex)
+                        if (move.destinationIndex == moveIndex)
                         {
-                            std::cout << " move IS legal!\n";
-                            // go ahead and ACTUALLY move,
-                            board.movePiece(moveIndex, goalIndex);
-                            moveData.clear();
+                            // we CAN move, so make it and then unselect the piece.
+                            board.movePiece(move);
+                            selectedPiece = -1;
                             break;
                         }
                     }
-                    std::cout << " move is NOT legal.\n";
+
+                    if (selectedPiece != moveIndex)
+                    {
+                        selectedPiece = -1;
+                    }
                 }
                 else
                 {
-                    moveData.clear();
-                    overlayOn = true;
-    
-                    // find the index of the piece, and overlay its legal moves.
-                    moveIndex = board.indexOf(mx, my);
-                    
-                    std::vector<int> legalIndices = board.legalMoves(moveIndex);
-                    // convert the indices to world.
-                    for (int p : legalIndices)
+                    legalMoves = board.legalMovesRef(moveIndex);
+                    if (legalMoves.size() > 0)
                     {
-                        float movey = p / 8;
-                        float movex = p % 8;
-                        // (board space)
-                        moveData.push_back({movex * tilesize + OFFSETX, movey * tilesize + OFFSETY});
+                        selectedPiece = moveIndex;
+                    }
+                    else
+                    {
+                        moveData.clear();
+                        selectedPiece = -1;
                     }
                 }
             }
         }
+        // else
+        // {
+        //     std::cout << "Selected piece (index) " << selectedPiece << '\n';
+        // }
 
-
-        if (moveData.size() != 0)
+        // always draw all the legal move dots.
+        if (legalMoves.size() > 0)
         {
-            // draw
             program.setUniform("size", glm::vec2(tilesize / 5));
             opaqueGreenSquare.bind(0);
+            moveData.clear();
+            for (Move &move : legalMoves)
+            {
+                std::array<float, 2> pos = {
+                    (float)(move.destinationIndex % 8) * tilesize + OFFSETX,
+                    (float)(move.destinationIndex / 8) * tilesize + OFFSETY
+                };
+                moveData.push_back(pos);
+            }
             instanceVbo.replace((void*)moveData.data(), (GLsizeiptr)(moveData.size() * sizeof(std::array<float, 2>)));
             glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<int>(moveData.size()));
             program.setUniform("size", glm::vec2(tilesize));
         }
 
-
         window.swapBuffers();
         window.poll();
+
 
         auto current_frame_time = std::chrono::high_resolution_clock::now();
         auto elapsed_time = current_frame_time - last_frame_time;
@@ -295,6 +299,23 @@ int main()
         {
             std::this_thread::sleep_until(last_frame_time + FRAME_DURATION);
         }
+        
+        if (board.checkmate(true))
+        {
+            std::cout << "\n\n\n\nBlack won!";
+            break;
+        }
+        if (board.checkmate(false))
+        {
+            std::cout << "\n\n\n\nWhite won!";
+            break;
+        }
+
+        if (board.stalemate(false) || board.stalemate(true))
+        {
+            std::cout << "\n\n\n\nDraw! nobody wins.";
+            break;
+        }
     }
     window.release();
     vao.release();
@@ -302,4 +323,3 @@ int main()
     glfwTerminate();
     return 0;
 }
-
