@@ -7,6 +7,7 @@
 #include"intrin.h"
 
 #include"move.h"
+#include"undo.h"
 
 struct Board
 {
@@ -68,14 +69,9 @@ struct Board
 
     int indexOf(int x, int y) const;
 
-    
-    // BEFORE REFACTORING
-    void movePiece(uint64_t& bitboard, const int sourceIndex, const int destinationIndex);
-
-    void movePiece(const int sourceIndex, const int destinationIndex);
-
     // AFTER REFACTORING
-    void movePiece(Move move);
+    void movePiece(Move& move, Undo* undo);
+    void unmove(Undo& undo);
 
     // AFTER REFACTORING
     void pawnLegalMoves(const int sourceIndex, std::vector<Move>& out);
@@ -89,10 +85,13 @@ struct Board
     void kingLegalMoves(const int sourceIndex, std::vector<Move>& out);
 
     bool causesCheck(const int sourceIndex, const int destinationIndex, const int piece);
+    int getKingIndex(bool white);
+
 
     bool stalemateInternal(const bool white);
     bool stalemate(const bool white);
     bool checkmate(const bool white);
+    bool isOver();
 
     std::vector<Move> legalMoves(const int type, const int sourceIndex);
 
@@ -102,8 +101,9 @@ struct Board
     Move generateMove(const int sourceIndex, const int destIndex, const int pieceType, bool white, Move::MoveType moveType, const int capturedType);
 
     // FOR THE FEN DECODING
-    void addPiece(const int index);
+    void addPiece(const int index, const int piece, const bool white);
     void wipeBoard();
+    void disableCastling();
 
 };
 

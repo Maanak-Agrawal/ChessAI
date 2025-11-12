@@ -43,8 +43,14 @@
 },
 {
   "directory": "C:/Users/maana/Documents/coding_projects/cpp_projects/chess/build",
-  "command": "C:\\PROGRA~2\\MICROS~2\\2022\\BUILDT~1\\VC\\Tools\\MSVC\\1444~1.352\\bin\\Hostx64\\x64\\cl.exe  /nologo /TP -IC:\\Users\\maana\\Documents\\coding_projects\\cpp_projects\\chess\\openglCode\\headers -IC:\\Users\\maana\\Documents\\coding_projects\\cpp_projects\\chess\\headers -external:IC:\\Users\\maana\\vcpkg\\installed\\x64-windows-static\\include -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD /FoCMakeFiles\\scene_opengl.dir\\src\\main.cpp.obj /FdCMakeFiles\\scene_opengl.dir\\ /FS -c C:\\Users\\maana\\Documents\\coding_projects\\cpp_projects\\chess\\src\\main.cpp",
-  "file": "C:\\Users\\maana\\Documents\\coding_projects\\cpp_projects\\chess\\src\\main.cpp",
-  "output": "CMakeFiles\\scene_opengl.dir\\src\\main.cpp.obj"
+  "command": "C:\\PROGRA~2\\MICROS~2\\2022\\BUILDT~1\\VC\\Tools\\MSVC\\1444~1.352\\bin\\Hostx64\\x64\\cl.exe  /nologo /TP -IC:\\Users\\maana\\Documents\\coding_projects\\cpp_projects\\chess\\openglCode\\headers -IC:\\Users\\maana\\Documents\\coding_projects\\cpp_projects\\chess\\headers -external:IC:\\Users\\maana\\vcpkg\\installed\\x64-windows-static\\include -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD /FoCMakeFiles\\scene_opengl.dir\\src\\aiMain.cpp.obj /FdCMakeFiles\\scene_opengl.dir\\ /FS -c C:\\Users\\maana\\Documents\\coding_projects\\cpp_projects\\chess\\src\\aiMain.cpp",
+  "file": "C:\\Users\\maana\\Documents\\coding_projects\\cpp_projects\\chess\\src\\aiMain.cpp",
+  "output": "CMakeFiles\\scene_opengl.dir\\src\\aiMain.cpp.obj"
+},
+{
+  "directory": "C:/Users/maana/Documents/coding_projects/cpp_projects/chess/build",
+  "command": "C:\\PROGRA~2\\MICROS~2\\2022\\BUILDT~1\\VC\\Tools\\MSVC\\1444~1.352\\bin\\Hostx64\\x64\\cl.exe  /nologo /TP -IC:\\Users\\maana\\Documents\\coding_projects\\cpp_projects\\chess\\openglCode\\headers -IC:\\Users\\maana\\Documents\\coding_projects\\cpp_projects\\chess\\headers -external:IC:\\Users\\maana\\vcpkg\\installed\\x64-windows-static\\include -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD /FoCMakeFiles\\scene_opengl.dir\\src\\ai.cpp.obj /FdCMakeFiles\\scene_opengl.dir\\ /FS -c C:\\Users\\maana\\Documents\\coding_projects\\cpp_projects\\chess\\src\\ai.cpp",
+  "file": "C:\\Users\\maana\\Documents\\coding_projects\\cpp_projects\\chess\\src\\ai.cpp",
+  "output": "CMakeFiles\\scene_opengl.dir\\src\\ai.cpp.obj"
 }
 ]

@@ -1,14 +1,22 @@
 #ifndef AI_CLASS_HEADER
 #define AI_CLASS_HEADER
 
+#include"chrono"
+
+#include"vao.h"
+#include"vbo.h"
+#include"window.h"
+#include"texture.h"
+#include"shaderProgram.h"
+
+
 #include"board.h"
-#include"fileapi.h"
 
 /*
 What needs to be done:
     1 - evalutaion 
     2 - search
-    3 - UCI (so we can take in a bigass dat file with gm games for our ai to study, and for the telemetry stuff (i forget what its called))
+    3 - FEN
 
 Evaluation
     1 - heatmaps for each piece type
@@ -38,18 +46,103 @@ FEN
 class AI
 {
     public:
-        Board board;
-        
-        std::string encodeFen();
-        Board& decodeFen(std::string fen);
-        void runPlayer();
+        bool playerWhite = false;
+
+        // std::string encodeFen();
+        Board decodeFen(std::string fen);
+        Board& getBoard();
+
         void runSelf();
+        void runPlayer(Move& playerMove, bool movePlayer);
 
     private:
-        // eval heatmaps
+        Board board;
+
+        const double PAWN_VALUE     = 100.0;
+        const double KNIGHT_VALUE   = 320.0;
+        const double BISHOP_VALUE   = 330.0;
+        const double ROOK_VALUE     = 500.0;
+        const double QUEEN_VALUE    = 900.0;
+        
+        // piece square tables go here
+        static constexpr int PST_PAWN[64] = 
+        {
+            0,   0,   0,   0,   0,   0,   0,   0,
+            50,  50,  50,  50,  50,  50,  50,  50,
+            10,  10,  20,  30,  30,  20,  10,  10,
+            5,   5,  10,  25,  25,  10,   5,   5,
+            0,   0,   0,  20,  20,   0,   0,   0,
+            5,  -5, -10,   0,   0, -10,  -5,   5,
+            5,  10,  10, -20, -20,  10,  10,   5,
+            0,   0,   0,   0,   0,   0,   0,   0
+        };
+
+        static constexpr int PST_KNIGHT[64] = 
+        {
+            -50,-40,-30,-30,-30,-30,-40,-50,
+            -40,-20,  0,  0,  0,  0,-20,-40,
+            -30,  0, 10, 15, 15, 10,  0,-30,
+            -30,  5, 15, 20, 20, 15,  5,-30,
+            -30,  0, 15, 20, 20, 15,  0,-30,
+            -30,  5, 10, 15, 15, 10,  5,-30,
+            -40,-20,  0,  5,  5,  0,-20,-40,
+            -50,-40,-30,-30,-30,-30,-40,-50
+        };
+
+        static constexpr int PST_BISHOP[64] = 
+        {
+            -20,-10,-10,-10,-10,-10,-10,-20,
+            -10,  0,  0,  0,  0,  0,  0,-10,
+            -10,  0,  5, 10, 10,  5,  0,-10,
+            -10,  5,  5, 10, 10,  5,  5,-10,
+            -10,  0, 10, 10, 10, 10,  0,-10,
+            -10, 10, 10, 10, 10, 10, 10,-10,
+            -10,  5,  0,  0,  0,  0,  5,-10,
+            -20,-10,-10,-10,-10,-10,-10,-20
+        };
+
+        static constexpr int PST_ROOK[64] = 
+        {
+            0,  0,  5, 10, 10,  5,  0,  0,
+            0,  0,  5, 10, 10,  5,  0,  0,
+            0,  0,  5, 10, 10,  5,  0,  0,
+            0,  0,  5, 10, 10,  5,  0,  0,
+            0,  0,  5, 10, 10,  5,  0,  0,
+            0,  0,  5, 10, 10,  5,  0,  0,
+            25, 25, 25, 25, 25, 25, 25, 25,
+            0,  0,  0,  0,  0,  0,  0,  0
+        };
+
+        static constexpr int PST_QUEEN[64] = 
+        {
+            -20,-10,-10, -5, -5,-10,-10,-20,
+            -10,  0,  0,  0,  0,  0,  0,-10,
+            -10,  0,  5,  5,  5,  5,  0,-10,
+            -5,  0,  5,  5,  5,  5,  0, -5,
+            0,  0,  5,  5,  5,  5,  0, -5,
+            -10,  5,  5,  5,  5,  5,  0,-10,
+            -10,  0,  5,  0,  0,  0,  0,-10,
+            -20,-10,-10, -5, -5,-10,-10,-20
+        };
+
+        static constexpr int PST_KING_MG[64] = 
+        {
+            -30,-40,-40,-50,-50,-40,-40,-30,
+            -30,-40,-40,-50,-50,-40,-40,-30,
+            -30,-40,-40,-50,-50,-40,-40,-30,
+            -30,-40,-40,-50,-50,-40,-40,-30,
+            -20,-30,-30,-40,-40,-30,-30,-20,
+            -10,-20,-20,-20,-20,-20,-20,-10,
+            20, 20,  0,  0,  0,  0, 20, 20,
+            20, 30, 10,  0,  0, 10, 30, 20
+        };
+
+        const int SEARCH_DEPTH = 2;
 
         double eval();
-        void search();
+        double pieceValue(const int piece, const int index);
+        Move search(bool whiteToMove);
+        double minimax(int depth, bool maximizingPlayer, Move& bestMoveAtRoot, double alpha, double beta);
 };
 
 

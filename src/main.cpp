@@ -126,6 +126,7 @@ int main()
 
     int selectedPiece = -1;
     std::vector<Move> legalMoves;
+    Undo undo;
 
     // // temp moves for testing
     // board.whitePawns    &= ~(1ULL << 11);
@@ -211,7 +212,6 @@ int main()
         blackKingTexture.bind(0);
         renderPieces(board.blackKings, instanceVbo, tilesize);
 
-        // re-writing the human playable stuff (because it needs work)
         bool held = glfwGetMouseButton(window.get(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
         double mx;
         double my;
@@ -238,7 +238,7 @@ int main()
                         if (move.destinationIndex == moveIndex)
                         {
                             // we CAN move, so make it and then unselect the piece.
-                            board.movePiece(move);
+                            board.movePiece(move, &undo);
                             selectedPiece = -1;
                             break;
                         }
@@ -264,10 +264,6 @@ int main()
                 }
             }
         }
-        // else
-        // {
-        //     std::cout << "Selected piece (index) " << selectedPiece << '\n';
-        // }
 
         // always draw all the legal move dots.
         if (legalMoves.size() > 0)

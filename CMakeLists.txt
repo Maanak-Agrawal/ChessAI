@@ -18,7 +18,9 @@ add_executable(scene_opengl
     openglCode/src/stb.cpp
     openglCode/src/texture.cpp
     src/board.cpp
-    src/main.cpp
+    # src/main.cpp
+    src/aiMain.cpp
+    src/ai.cpp
 )
 
 

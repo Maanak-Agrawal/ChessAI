@@ -1,5 +1,4 @@
 #include"board.h"
-#include"move.h"
 
 // MOST OF THESE ARE 'private' functions
 // Helpers to get Specific pieces, and help make bitboard manipulation a bit easier
@@ -91,6 +90,19 @@ bool Board::kingMoved(bool white) const
     }
 
     return blackKingMoved;
+}
+
+int Board::getKingIndex(bool white)
+{
+    uint64_t bitboard = *getBitboardRef(King, white);
+    if (bitboard == 0) return -1;
+#if defined(_MSC_VER)
+    unsigned long idx;
+    _BitScanForward64(&idx, bitboard);
+    return (int)idx;
+#else
+    return __builtin_ctzll(bitboard);
+#endif    
 }
 
 // Helpers for check and general attacking stuff
@@ -314,7 +326,7 @@ bool Board::causesCheck(const int sourceIndex, const int destinationIndex, const
         }
     }
 
-    const int king = getPieces(King, white)[0];
+    const int king = getKingIndex(white);
     bool inCheck = isIndexAttacked(king);
 
     // undo changes
@@ -350,10 +362,19 @@ void Board::pawnLegalMoves(const int sourceIndex, std::vector<Move>& out)
     // single push check
     int oneStep = sourceIndex + dir;
     if (oneStep >= 0 && oneStep < 64 && !occupied(oneStep)) {
-        if (!causesCheck(sourceIndex, sourceIndex + dir, Pawn))
+        if (!causesCheck(sourceIndex, oneStep, Pawn))
         {
-            // we know its a pawn, source and end, normal move type, and then no capture
-            out.push_back(generateMove(sourceIndex, sourceIndex + dir, Pawn, white, Move::MoveType::Normal));
+            if (oneStep > 55)
+            {
+                for (int p = Knight; p < King; p++)
+                {
+                    out.push_back(generateMove(sourceIndex, sourceIndex + dir, Pawn, white, Move::MoveType::Promotion, p));
+                }
+            }
+            else
+            {
+                out.push_back(generateMove(sourceIndex, sourceIndex + dir, Pawn, white, Move::MoveType::Normal));
+            }
         }
 
         int twoStep = sourceIndex + 2*dir;
@@ -759,15 +780,33 @@ std::vector<Move> Board::legalMoves(const int sourceIndex)
     return legalMoves(type, sourceIndex);
 }
 
-void Board::movePiece(Move move)
+void Board::movePiece(Move& move, Undo* undo)
 {
     const bool white = whiteOccupied(move.sourceIndex);
-
     if (whiteTurn != white)
     {
         return;
     }
-    whiteTurn = !whiteTurn;
+
+    // CAPTURE BOARD DATA INTO UNDO
+    undo->sourceIndex           = move.sourceIndex;
+    undo->destinationIndex      = move.destinationIndex;
+    undo->movedPiece            = move.piece;
+
+    undo->capturedPiece         = -1;
+    undo->capturedSquare        = -1;
+
+    undo->white                 = white;
+
+    undo->promotionPiece        = move.promotionPiece;
+    undo->enPassantSquare       = enPassantSquare;
+
+    undo->blackKingMoved        = blackKingMoved;
+    undo->whiteKingMoved        = whiteKingMoved;
+    undo->whiteRookMoved0       = whiteRooksMoved[0];
+    undo->whiteRookMoved1       = whiteRooksMoved[1];
+    undo->blackRookMoved0       = blackRooksMoved[0];
+    undo->blackRookMoved1       = blackRooksMoved[1];
 
     uint64_t sourceMask = 1ULL << move.sourceIndex;
     uint64_t &movingBitboard = *getBitboardRef(move.piece, white);
@@ -780,12 +819,18 @@ void Board::movePiece(Move move)
         int epCapIdx = white ? (move.destinationIndex - 8) : (move.destinationIndex + 8);
         uint64_t &oppPawns = *getBitboardRef(Pawn, !white);
         oppPawns &= ~(1ULL << epCapIdx);
+
+        undo->capturedPiece  = Pawn;
+        undo->capturedSquare = epCapIdx;
     }
     else
     {
         int capturedType;
         if (detectCapture(move.destinationIndex, white, capturedType))
         {
+            undo->capturedPiece  = capturedType;
+            undo->capturedSquare = move.destinationIndex;
+
             uint64_t &oppBitboard = *getBitboardRef(capturedType, !white);
             oppBitboard &= ~(1ULL << move.destinationIndex);
         }
@@ -875,6 +920,58 @@ void Board::movePiece(Move move)
         movingBitboard |= (1ULL << move.destinationIndex);
     }
 
+    // flip at the end instead of begginning for safety
+    whiteTurn = !whiteTurn;
+}
+
+void Board::unmove(Undo& undo)
+{
+    uint64_t& pieceBitboard = *getBitboardRef(undo.movedPiece, undo.white);
+    // remove the piece and restore it:
+    pieceBitboard &= ~(1ULL << undo.destinationIndex);
+    pieceBitboard |= (1ULL << undo.sourceIndex);
+
+    if (undo.promotionPiece != -1)
+    {
+        // remove the promoted piece from its bitboard
+        uint64_t& promotionPieceBitboard = *getBitboardRef(undo.promotionPiece, undo.white);
+        promotionPieceBitboard &= ~(1ULL << undo.destinationIndex);
+    }
+
+    if (undo.capturedPiece != -1)
+    {
+        uint64_t& capturedPieceBitboard = *getBitboardRef(undo.capturedPiece, !undo.white);
+        capturedPieceBitboard |= (1ULL << undo.capturedSquare);
+    }
+
+    int delta = undo.destinationIndex - undo.sourceIndex;
+    if (undo.movedPiece == King && (delta == 2 || delta == -2))
+    {
+        uint64_t& rookBitboard = *getBitboardRef(Rook, undo.white);
+        // kingside
+        if (delta == 2)
+        {
+            rookBitboard &= ~(1ULL << (undo.sourceIndex + 1));
+            rookBitboard |= (1ULL << (undo.destinationIndex + 1));
+        }
+        // queenside
+        else
+        {
+            rookBitboard &= ~(1ULL << (undo.destinationIndex + 1));
+            rookBitboard |= (1ULL << (undo.destinationIndex - 2));
+        }
+    }
+
+    whiteKingMoved = undo.whiteKingMoved;
+    whiteRooksMoved[0] = undo.whiteRookMoved0;
+    whiteRooksMoved[1] = undo.whiteRookMoved1;
+    
+    blackKingMoved = undo.blackKingMoved;
+    blackRooksMoved[0] = undo.blackRookMoved0;
+    blackRooksMoved[1] = undo.blackRookMoved1;
+    
+    enPassantSquare = undo.enPassantSquare;
+    whiteTurn = undo.white;
 }
 
 // Mostly for debugging but if it must be used then use it
@@ -882,7 +979,6 @@ int Board::indexOf(int x, int y) const
 {
     return y * 8 + x;
 }
-
 
 // determining board status
 bool Board::stalemateInternal(const bool white)
@@ -910,7 +1006,7 @@ bool Board::checkmate(const bool white)
     }
 
     // get the kings square
-    const int kingIdx = getPieces(King, white).at(0);
+    const int kingIdx = getKingIndex(white);
     for (int p = Pawn; p <= King; p++)
     {
         // we want to see if moving from piece to piece 
@@ -932,6 +1028,11 @@ bool Board::checkmate(const bool white)
 bool Board::stalemate(const bool white)
 {
     return stalemateInternal(white) && !checkmate(white);
+}
+
+bool Board::isOver()
+{
+    return checkmate(true) || checkmate(false) || stalemate(true) || stalemate(false);
 }
 
 
@@ -963,3 +1064,19 @@ void Board::wipeBoard()
     blackRooksMoved[0] = false;
     blackRooksMoved[1] = false;
 }
+
+void Board::addPiece(const int index, const int piece, const bool white)
+{
+    uint64_t &bitboard = *getBitboardRef(piece, white);
+    bitboard |= (1ULL << index);
+}
+
+void Board::disableCastling()
+{
+    whiteRooksMoved[0] = true;
+    whiteRooksMoved[1] = true;
+
+    blackRooksMoved[0] = true;
+    blackRooksMoved[1] = true;
+}
+

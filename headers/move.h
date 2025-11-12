@@ -56,14 +56,21 @@ struct Move
         this->type = moveType;
     }
     
-    Move(const int sourceIndex, const int destIndex, const int pieceType, bool white, MoveType moveType, const int capturedPiece)
+    Move(const int sourceIndex, const int destIndex, const int pieceType, bool white, MoveType moveType, const int piece)
     {
         this->sourceIndex = sourceIndex;
         this->destinationIndex = destIndex;
         this->piece = pieceType;
         this->white = white;
         this->type = moveType;
-        this->capturedPiece = capturedPiece;
+        if (moveType == MoveType::Promotion)
+        {
+            this->promotionPiece = piece;
+        }
+        else if (moveType == MoveType::Capture)
+        {
+            this->capturedPiece = capturedPiece;
+        }
     }
 
     bool equals(Move other)
@@ -73,6 +80,7 @@ struct Move
             && piece == other.piece && capturedPiece == other.capturedPiece && type == other.type            
         );
     }
+
 };
 
 
