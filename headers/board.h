@@ -5,6 +5,10 @@
 #include"vector"
 #include"algorithm"
 #include"intrin.h"
+#include"random"
+#include"cstdint"
+#include"climits"
+
 
 #include"move.h"
 #include"undo.h"
@@ -25,7 +29,7 @@ struct Board
     uint64_t blackQueens  = 0x0800000000000000ULL;
     uint64_t blackKings   = 0x1000000000000000ULL;
 
-    static constexpr int Pawn = 0;
+    static constexpr int Pawn = 0   ;
     static constexpr int Knight = 1;
     static constexpr int Bishop = 2;
     static constexpr int Rook = 3;
@@ -42,6 +46,16 @@ struct Board
     int enPassantSquare = -1; // this will be set to the index of a pawn that can be en passanted.
     bool whiteTurn = true;
 
+
+    uint64_t zobristHash;
+    // these are basically just filled with a bunch of random values for hashing
+    uint64_t zobristPiece[2][6][64];
+    uint64_t zobristCastling[16];
+    uint64_t zobristEnPassant[8];
+    uint64_t zobristSideToMove;
+
+    
+
     static std::vector<int> bitboardToIndices(uint64_t bitboard);
 
     std::vector<int> getPieces(int pieceType, bool white) const;
@@ -56,24 +70,25 @@ struct Board
 
     bool kingMoved(bool white) const;
 
-    
+
     bool occupied(const int index) const;
 
     bool whiteOccupied(const int index) const;
 
     bool blackOccupied(const int index) const;
 
+    
     bool isIndexAttacked(const int index) const;
 
     bool detectCapture(int destinationIndex, bool moverWhite, int &capturedPieceType);
 
+    
     int indexOf(int x, int y) const;
 
-    // AFTER REFACTORING
+    
     void movePiece(Move& move, Undo* undo);
     void unmove(Undo& undo);
 
-    // AFTER REFACTORING
     void pawnLegalMoves(const int sourceIndex, std::vector<Move>& out);
 
     void bishopLegalMoves(const int sourceIndex, std::vector<Move>& out, const int piece);
@@ -94,7 +109,6 @@ struct Board
     bool isOver();
 
     std::vector<Move> legalMoves(const int type, const int sourceIndex);
-
     std::vector<Move> legalMoves(const int sourceIndex);
 
     Move generateMove(const int sourceIndex, const int destIndex, const int pieceType, bool white, Move::MoveType moveType);
@@ -105,6 +119,10 @@ struct Board
     void wipeBoard();
     void disableCastling();
 
+    // zobrist :(
+    void initZobrist();
+
+    uint8_t getZobristCastlingIndex(bool blackKing, bool whiteKing, bool whiteRooks[2], bool blackRooks[2]);
 };
 
 #endif

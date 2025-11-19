@@ -220,15 +220,21 @@ Board AI::decodeFen(std::string fen)
     return b;
 }
 
-double AI::pieceValue(const int piece, const int index)
+double AI::pieceValue(const int piece, int index, bool white)
 {
+    if (!white)
+    {
+        index = 63 - index;
+    }
+
     switch (piece)
     {
-        case board.Pawn:   return PST_PAWN[index];
-        case board.Knight: return PST_KNIGHT[index];
-        case board.Bishop: return PST_BISHOP[index];
-        case board.Rook:   return PST_ROOK[index];
-        case board.Queen:  return PST_QUEEN[index];
+        case board.Pawn:   return PST_PAWN[index] + PAWN_VALUE;
+        case board.Knight: return PST_KNIGHT[index] + KNIGHT_VALUE;
+        case board.Bishop: return PST_BISHOP[index] + BISHOP_VALUE;
+        case board.Rook:   return PST_ROOK[index] + ROOK_VALUE;
+        case board.Queen:  return PST_QUEEN[index] + QUEEN_VALUE;
+        case board.King:   return PST_KING[index];
         default: return 0;
     }
 
@@ -236,50 +242,18 @@ double AI::pieceValue(const int piece, const int index)
 
 double AI::eval()
 {
-    // double eval = 0;
-    // for (int p = board.Pawn; p < board.King; p++)
-    // {
-    //     // white addition
-    //     for (int idx : board.getPieces(p, true))
-    //     {
-    //         eval += pieceValue(p, idx);
-    //     }
-    //     // black subtraction
-    //     for (int idx : board.getPieces(p, false))
-    //     {
-    //         eval -= pieceValue(p, idx);
-    //     }
-    // }
-
-    // return eval;
-
-    static const double materialValue[] = {0, 1.0, 3.0, 3.0, 5.0, 9.0};
     double eval = 0;
-    for (int p = board.Pawn; p < board.King; ++p) {
-        double matVal = materialValue[p];
-        // Sum white pieces
-        uint64_t bbW = *board.getBitboardRef(p, true);
-        while (bbW) {
-#ifdef _MSC_VER
-            unsigned long idx;
-            _BitScanForward64(&idx, bbW);
-#else
-            int idx = __builtin_ctzll(bbW);
-#endif
-            bbW &= (bbW - 1);
-            eval += matVal + pieceValue(p, idx);  // material + PST
+    for (int p = board.Pawn; p <= board.King; p++)
+    {
+        // white addition
+        for (int idx : board.getPieces(p, true))
+        {
+            eval += pieceValue(p, idx, true);
         }
-        // Sum black pieces
-        uint64_t bbB = *board.getBitboardRef(p, false);
-        while (bbB) {
-#ifdef _MSC_VER
-            unsigned long idx;
-            _BitScanForward64(&idx, bbB);
-#else
-            int idx = __builtin_ctzll(bbB);
-#endif
-            bbB &= (bbB - 1);
-            eval -= matVal + pieceValue(p, idx);
+        // black subtraction
+        for (int idx : board.getPieces(p, false))
+        {
+            eval -= pieceValue(p, idx, false);
         }
     }
     return eval;
@@ -292,102 +266,109 @@ double AI::minimax(int depth, bool white, Move& bestMoveAtRoot, double alpha, do
         return eval();
     }
 
-    double bestEval = !white ? INFINITY : -INFINITY;
-    Move localBestMove(-1, -1, -1, false);
-    std::vector<Move> moves;
-    moves.reserve(64);
+    auto it = transpositionTable.find(board.zobristHash);
+    if (it != transpositionTable.end() && it->second.depth >= depth)
+    {
+        TTEntry entry = it->second;
+        if (entry.type == TTEntry::EXACT)
+        {
+            return entry.eval;
+        }
+        else if (entry.type == TTEntry::LOWERBOUND && entry.eval > alpha)
+        {
+            alpha = entry.eval;
+        }
+        else if (entry.type == TTEntry::UPPERBOUND && entry.eval < beta)
+        {
+            beta = entry.eval;
+        }
 
+        if (alpha >= beta)
+        {
+            return entry.eval;
+        }
+    }
+
+    double bestEval = white ? -INFINITY : INFINITY;
+    double originalAlpha = alpha;
+
+    Move localBest(-1, -1, -1, false);
+    Move dummy(-1, -1, -1, false);
     for (int p = board.Pawn; p <= board.King; p++)
     {
         for (int sq : board.getPieces(p, white))
         {
+            // make sure piece stil there
+            assert(board.whiteOccupied(sq) == white && "Piece disappeared before generating moves! (or getPieces is returning the wrong color)");
+
             std::vector<Move> moves = board.legalMoves(p, sq);
+
+            // prioritize captures and checks
+            std::sort(moves.begin(), moves.end(), [](const Move& a, const Move& b) {
+                if (a.type == Move::Capture && b.type != Move::Capture) return true;
+                if (a.type != Move::Capture && b.type == Move::Capture) return false;
+                if (a.type == Move::Check && b.type != Move::Check) return true;
+                return false;
+            });
+
             for (Move m : moves)
             {
-                // moves.push_back(m);
+                uint64_t before = board.zobristHash;
                 Undo undo;
                 board.movePiece(m, &undo);
-                Move dummy(-1,-1,-1,false);
-                double eval = minimax(depth - 1, !white, dummy, alpha, beta);
+                // if this triggers then the move generated is the wrong color
+                if (!(undo.movedPiece == board.Pawn || undo.movedPiece == board.Knight || undo.movedPiece == board.Bishop || undo.movedPiece == board.Rook || undo.movedPiece == board.Queen ||undo.movedPiece == board.King))
+                {
+                    continue;
+                }
+                // double eval = minimax(depth - 1, !white, dummy, alpha, beta);
+                double eval = minimax(depth - 1, board.whiteTurn, dummy, alpha, beta);
                 board.unmove(undo);
+
+                assert(board.zobristHash == before);
 
                 if (white)
                 {
                     if (eval > bestEval)
                     {
                         bestEval = eval;
-                        localBestMove = m;
+                        localBest = m;
                     }
+
                     alpha = std::max(alpha, eval);
                 }
-                else 
+                else
                 {
                     if (eval < bestEval)
                     {
                         bestEval = eval;
-                        localBestMove = m;
+                        localBest = m;
                     }
+
                     beta = std::min(beta, eval);
                 }
 
-                if (beta <= alpha)
+                if (alpha >= beta)
                 {
                     break;
                 }
-
             }
         }
     }
-
-    // if (moves.empty())
-    // {
-    //     const int sq = board.getKingIndex(white);
-    //     bool inCheck = board.causesCheck(sq, sq, board.King);
-    //     if (inCheck)
-    //     {
-    //         const double MATE_SCORE = 10000000000.0;
-    //         return white ? -MATE_SCORE - (SEARCH_DEPTH - depth) : MATE_SCORE + (SEARCH_DEPTH - depth);
-    //     }
-    //     return 0.0;
-    // }
-
-    // now we can search through EACH move and minimax again (alpha beta pruning!)
-    // for (Move& move : moves)
-    // {
-    //     Undo undo;
-    //     board.movePiece(move, &undo);
-    //     Move dummy(-1,-1,-1,false);
-    //     double eval = minimax(depth - 1, !white, dummy, alpha, beta);
-    //     board.unmove(undo);
-
-    //     if (white)
-    //     {
-    //         if (eval > bestEval)
-    //         {
-    //             bestEval = eval;
-    //             localBestMove = move;
-    //         }
-    //         alpha = std::max(alpha, eval);
-    //     }
-    //     else 
-    //     {
-    //         if (eval < bestEval)
-    //         {
-    //             bestEval = eval;
-    //             localBestMove = move;
-    //         }
-    //         beta = std::min(beta, eval);
-    //     }
-
-    //     if (beta <= alpha)
-    //     {
-    //         break;
-    //     }
-    // }
+    TTEntry::Type type = TTEntry::EXACT;
+    if (bestEval <= originalAlpha) 
+    {
+        type = TTEntry::UPPERBOUND;
+    }
+    else if (bestEval >= beta)
+    {
+        type = TTEntry::LOWERBOUND;
+    } 
+    transpositionTable[board.zobristHash] = {bestEval, depth, type};
 
     if (depth == SEARCH_DEPTH)
     {
-        bestMoveAtRoot = localBestMove;
+        bestMoveAtRoot = localBest;
     }
 
     return bestEval;
@@ -411,6 +392,7 @@ void AI::runPlayer(Move& playerMove, bool movePlayer)
     Undo undo;
     if (movePlayer)
     {
+        std::cout << "Moving player\n";
         board.movePiece(playerMove, &undo);
     }
     else

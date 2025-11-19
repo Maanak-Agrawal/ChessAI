@@ -46,6 +46,7 @@ uint64_t* Board::getBitboardRef(const int piece, bool white)
         case Queen: return white ? &whiteQueens : &blackQueens;
         case King: return white ? &whiteKings : &blackKings;
     }
+    std::cout << "INVALID PIECE " << piece << "\n";
     return nullptr;
 }
 
@@ -274,7 +275,6 @@ bool Board::detectCapture(int destinationIndex, bool moverWhite, int &capturedPi
 }
 
 
-// EDIT THIS TO USE the 'Move' struct
 // Checks if moving from a -> b causes check.
 bool Board::causesCheck(const int sourceIndex, const int destinationIndex, const int piece)
 {
@@ -311,7 +311,7 @@ bool Board::causesCheck(const int sourceIndex, const int destinationIndex, const
     bool epCaptured = false;
     uint64_t* epCapturedBitboard = nullptr;
     uint64_t epCapturedCopy = 0ULL;
-    if (piece == Pawn && destinationIndex == enPassantSquare)
+    if (piece == Pawn && destinationIndex + 8 == enPassantSquare || destinationIndex - 8 == enPassantSquare)
     {
         int epCapIdx = white ? (destinationIndex - 8) : (destinationIndex + 8);
         if (epCapIdx >= 0 && epCapIdx < 64)
@@ -334,7 +334,7 @@ bool Board::causesCheck(const int sourceIndex, const int destinationIndex, const
     if (capturedBitboard) *capturedBitboard = capturedCopy;
     if (epCaptured && epCapturedBitboard) *epCapturedBitboard = epCapturedCopy;
 
-    return inCheck; // true means illegal.    
+    return inCheck; // true means illegal    
 }
 
 // Helpers to make move 'objects'
@@ -348,8 +348,6 @@ Move Board::generateMove(const int sourceIndex, const int destIndex, const int p
     return Move(sourceIndex, destIndex, pieceType, white, (Move::MoveType)moveType, capturedType);
 }
 
-// Finding and determining where piece types can move. This is incomplete and buggy
-// DONE REFACTORING (it uses 'Move' and sends more data than just like the legal indexes.)
 void Board::pawnLegalMoves(const int sourceIndex, std::vector<Move>& out)
 {
     bool white = whiteOccupied(sourceIndex);
@@ -361,27 +359,27 @@ void Board::pawnLegalMoves(const int sourceIndex, std::vector<Move>& out)
 
     // single push check
     int oneStep = sourceIndex + dir;
-    if (oneStep >= 0 && oneStep < 64 && !occupied(oneStep)) {
+    if (oneStep >= 0 && oneStep < 64 && !occupied(oneStep))
+    {
         if (!causesCheck(sourceIndex, oneStep, Pawn))
         {
-            if (oneStep > 55)
+            if (oneStep > 55 || oneStep < 8)
             {
                 for (int p = Knight; p < King; p++)
                 {
-                    out.push_back(generateMove(sourceIndex, sourceIndex + dir, Pawn, white, Move::MoveType::Promotion, p));
+                    out.push_back(generateMove(sourceIndex, oneStep, Pawn, white, Move::MoveType::Promotion, p));
                 }
             }
             else
             {
-                out.push_back(generateMove(sourceIndex, sourceIndex + dir, Pawn, white, Move::MoveType::Normal));
+                out.push_back(generateMove(sourceIndex, oneStep, Pawn, white, Move::MoveType::Normal));
             }
         }
 
-        int twoStep = sourceIndex + 2*dir;
-        if (rank == startRank && twoStep >= 0 && twoStep < 64 && !occupied(twoStep)) {
-            if (!causesCheck(sourceIndex, sourceIndex + 2 * dir, Pawn)){
-                out.push_back(generateMove(sourceIndex, sourceIndex + (2 * dir), Pawn, white, Move::MoveType::Normal));
-            }
+        int twoStep = sourceIndex + 2 * dir;
+        if (rank == startRank && !occupied(twoStep) && !causesCheck(sourceIndex, twoStep, Pawn))
+        {
+            out.push_back(generateMove(sourceIndex, twoStep, Pawn, white, Move::MoveType::Normal));
         }
     }
 
@@ -425,14 +423,12 @@ void Board::pawnLegalMoves(const int sourceIndex, std::vector<Move>& out)
 
         if (file < 7 && sourceIndex + 1 == enPassantSquare)
         {
-            // en passant positive
             out.push_back(generateMove(sourceIndex, sourceIndex + 9, Pawn, white, Move::MoveType::EnPassantPositive, Pawn));
         }
 
     }
 }
 
-// THIS IS DONE
 void Board::bishopLegalMoves(const int sourceIndex, std::vector<Move>& out, const int piece)
 {
     bool white = whiteOccupied(sourceIndex);
@@ -449,37 +445,37 @@ void Board::bishopLegalMoves(const int sourceIndex, std::vector<Move>& out, cons
             newFile = target % 8;
 
             if (target < 0 || target > 63) break; // avoids wrapping past a1 and h8
-            // ` it looks like the 'target % 8 == ...' part was messed up in the 7s.
-            // if (direction == -7 && target % 8 == 7) break; // moving down and right (checks for the right wall)
-            // if (direction == 7 && target % 8 == 0) break; // moving up and left (checks for the left wall)
-            // if (direction == -9 && target % 8 == 0) break; // moving down and left (checks for the left wall)
-            // if (direction == 9 && target % 8 == 7) break; // moving up and right (checks for the right)
-            // this works better than the above 4 ifs
-            if (direction == 9 || direction == -7) { // moving right
+
+            // moving right
+            if (direction == 9 || direction == -7) 
+            { 
                 if (newFile <= prevFile) break;
-            } else if (direction == 7 || direction == -9) { // moving left
+            } 
+            // moving left
+            else
+            { 
                 if (newFile >= prevFile) break;
             }
-
             if (white ? whiteOccupied(target) : blackOccupied(target)) break;
-            int capturedPieceType = -1;
-            if (!causesCheck(sourceIndex, target, Bishop))
+
+            if (!causesCheck(sourceIndex, target, piece))
             {
-                if (detectCapture(target, white, capturedPieceType))
+                int capturedPiece = -1;
+                if (detectCapture(target, white, capturedPiece))
                 {
-                    if (capturedPieceType == King)
+                    if (capturedPiece == King)
                     {
-                        out.push_back(generateMove(sourceIndex, target, Bishop, white, Move::MoveType::Check, capturedPieceType));
+                        out.push_back(generateMove(sourceIndex, target, piece, white, Move::MoveType::Check, capturedPiece));
                     }
                     else
                     {
-                        out.push_back(generateMove(sourceIndex, target, Bishop, white, Move::MoveType::Capture, capturedPieceType));
+                        out.push_back(generateMove(sourceIndex, target, piece, white, Move::MoveType::Capture, capturedPiece));
                     }
                     break;
                 }
                 else
                 {
-                    out.push_back(generateMove(sourceIndex, target, Bishop, white, Move::MoveType::Normal));
+                    out.push_back(generateMove(sourceIndex, target, piece, white, Move::MoveType::Normal));
                 }
             }
         }
@@ -491,7 +487,6 @@ void Board::bishopLegalMoves(const int sourceIndex, std::vector<Move>& out, cons
     checkInDirection(9);
 }
 
-// THIS IS DONE
 void Board::rookLegalMoves(const int sourceIndex, std::vector<Move>& out, const int piece)
 {
     bool white = whiteOccupied(sourceIndex);
@@ -503,22 +498,29 @@ void Board::rookLegalMoves(const int sourceIndex, std::vector<Move>& out, const 
         {
             target += direction;
 
-            if (target < 0 || target >= 64) break;
+            if (target < 0 || target > 63) break;
             if (direction == -1 && target % 8 == 7) break; // moved left off board (on a right wall)
             if (direction == 1 && target % 8 == 0) break;  // moved right off board (on a left wall)
             if (white ? whiteOccupied(target) : blackOccupied(target)) break;
             
-            int capturedType = -1;
-            if (!causesCheck(sourceIndex, target, Rook))
+            int capturedPiece = -1;
+            if (!causesCheck(sourceIndex, target, piece))
             {
-                if (detectCapture(target, white, capturedType))
+                if (detectCapture(target, white, capturedPiece))
                 {
-                    out.push_back(generateMove(sourceIndex, target, Rook, white, Move::MoveType::Capture, capturedType));
+                    if (capturedPiece == King)
+                    {
+                        out.push_back(generateMove(sourceIndex, target, piece, white, Move::MoveType::Check, capturedPiece));
+                    }
+                    else
+                    {
+                        out.push_back(generateMove(sourceIndex, target, piece, white, Move::MoveType::Capture, capturedPiece));
+                    }
                     break;
                 }
                 else
                 {
-                    out.push_back(generateMove(sourceIndex, target, Rook, white, Move::MoveType::Normal));
+                    out.push_back(generateMove(sourceIndex, target, piece, white, Move::MoveType::Normal));
                 }
             }
 
@@ -532,7 +534,6 @@ void Board::rookLegalMoves(const int sourceIndex, std::vector<Move>& out, const 
 
 }
 
-// THIS IS DONE
 void Board::knightLegalMoves(const int sourceIndex, std::vector<Move>& out) 
 {
     bool white = whiteOccupied(sourceIndex);
@@ -573,15 +574,9 @@ void Board::knightLegalMoves(const int sourceIndex, std::vector<Move>& out)
             }
         }
 
-        // // can move if empty or capture opponent
-        // if (!occupied(target) || (white ? blackOccupied(target) : whiteOccupied(target)))
-        // {
-        //     if (!causesCheck(sourceIndex, target, Knight)) out.push_back(target);
-        // }
     }
 }
 
-// THIS IS DONE
 void Board::kingLegalMoves(const int sourceIndex, std::vector<Move>& out)
 {
     const bool white = whiteOccupied(sourceIndex);
@@ -603,16 +598,6 @@ void Board::kingLegalMoves(const int sourceIndex, std::vector<Move>& out)
         int rankDiff = abs(targetRank - rank);
 
         if (fileDiff > 1 || rankDiff > 1) continue;
-
-        // bool isOpponent = white ? blackOccupied(target) : whiteOccupied(target);
-        // bool isEmpty = !occupied(target);
-        // if (!(isEmpty || isOpponent)) continue; // blocked by own piece
-
-        // // Don't move into check
-        // if (!causesCheck(sourceIndex, target, King))
-        // {
-        //     out.push_back(target);
-        // }
 
         int capturedPieceType = -1;
         if (!causesCheck(sourceIndex, target, King))
@@ -637,7 +622,7 @@ void Board::kingLegalMoves(const int sourceIndex, std::vector<Move>& out)
         If the rook moves from its spot, no checks happen    
     */
 
-    // CASTLING (dont work)
+    // CASTLING
     if (!kingMoved(white)) 
     {
         if (white)
@@ -655,10 +640,7 @@ void Board::kingLegalMoves(const int sourceIndex, std::vector<Move>& out)
                 }
                 if (good)
                 {
-                    if (!causesCheck(0, 3, Rook))
-                    {
-                        out.push_back(generateMove(sourceIndex, 2, King, white, Move::MoveType::CastleQueenside));
-                    }
+                    out.push_back(generateMove(sourceIndex, 2, King, white, Move::MoveType::CastleQueenside));
                 }
             }
             if (!whiteRooksMoved[1])
@@ -673,10 +655,7 @@ void Board::kingLegalMoves(const int sourceIndex, std::vector<Move>& out)
                 }
                 if (good)
                 {
-                    if (!causesCheck(7, 5, Rook))
-                    {
-                        out.push_back(generateMove(sourceIndex, 6, King, white, Move::MoveType::CastleKingside));
-                    }
+                    out.push_back(generateMove(sourceIndex, 6, King, white, Move::MoveType::CastleKingside));
                 }
             }
         }
@@ -694,10 +673,7 @@ void Board::kingLegalMoves(const int sourceIndex, std::vector<Move>& out)
                 }
                 if (good)
                 {
-                    if (!causesCheck(56, 59, Rook))
-                    {
-                        out.push_back(generateMove(sourceIndex, 58, King, white, Move::MoveType::CastleQueenside));
-                    }
+                    out.push_back(generateMove(sourceIndex, 58, King, white, Move::MoveType::CastleQueenside));
                 }
             }
             if (!blackRooksMoved[1])
@@ -712,10 +688,7 @@ void Board::kingLegalMoves(const int sourceIndex, std::vector<Move>& out)
                 }
                 if (good)
                 {
-                    if (!causesCheck(63, 61, Rook))
-                    {
-                        out.push_back(generateMove(sourceIndex, 62, King, white, Move::MoveType::CastleKingside));
-                    }
+                    out.push_back(generateMove(sourceIndex, 62, King, white, Move::MoveType::CastleKingside));
                 }
             }
         }
@@ -724,9 +697,11 @@ void Board::kingLegalMoves(const int sourceIndex, std::vector<Move>& out)
 }
 
 // These are called externally (public functions)
+
 std::vector<Move> Board::legalMoves(const int type, const int sourceIndex)
 {
     std::vector<Move> moves;
+    moves.reserve(16);
     switch(type)
     {
         case Pawn:
@@ -748,15 +723,19 @@ std::vector<Move> Board::legalMoves(const int type, const int sourceIndex)
         case Queen:
             rookLegalMoves(sourceIndex, moves, Queen);
             bishopLegalMoves(sourceIndex, moves, Queen);
-            for (Move &move : moves)
-            {
-                move.piece = Queen;
-            }
             break;
 
         case King:
             kingLegalMoves(sourceIndex, moves);
             break;
+    }
+
+    for (Move m : moves)
+    {
+        if (m.white != whiteOccupied(sourceIndex))
+        {
+            continue;
+        }
     }
 
     return moves;
@@ -780,6 +759,7 @@ std::vector<Move> Board::legalMoves(const int sourceIndex)
     return legalMoves(type, sourceIndex);
 }
 
+// compltetely rewritten
 void Board::movePiece(Move& move, Undo* undo)
 {
     const bool white = whiteOccupied(move.sourceIndex);
@@ -787,80 +767,139 @@ void Board::movePiece(Move& move, Undo* undo)
     {
         return;
     }
-
-    // CAPTURE BOARD DATA INTO UNDO
-    undo->sourceIndex           = move.sourceIndex;
-    undo->destinationIndex      = move.destinationIndex;
-    undo->movedPiece            = move.piece;
-
-    undo->capturedPiece         = -1;
-    undo->capturedSquare        = -1;
-
-    undo->white                 = white;
-
-    undo->promotionPiece        = move.promotionPiece;
-    undo->enPassantSquare       = enPassantSquare;
-
-    undo->blackKingMoved        = blackKingMoved;
-    undo->whiteKingMoved        = whiteKingMoved;
-    undo->whiteRookMoved0       = whiteRooksMoved[0];
-    undo->whiteRookMoved1       = whiteRooksMoved[1];
-    undo->blackRookMoved0       = blackRooksMoved[0];
-    undo->blackRookMoved1       = blackRooksMoved[1];
-
-    uint64_t sourceMask = 1ULL << move.sourceIndex;
-    uint64_t &movingBitboard = *getBitboardRef(move.piece, white);
-    
+    // useful constants:
+    const int zobristMovedKey = white ? 0 : 1;
+    const int zobristOpponentKey = white ? 1 : 0;
 
 
+    // step 1, fill undo
+    undo->sourceIndex       = move.sourceIndex;
+    undo->destinationIndex  = move.destinationIndex;
+    undo->movedPiece        = move.piece;
+
+    undo->capturedPiece     = -1;
+    undo->capturedSquare    = -1;
+
+    undo->white             = white;
+
+    undo->promotionPiece    = move.promotionPiece;
+    undo->enPassantSquare   = enPassantSquare;
+
+    undo->blackKingMoved    = blackKingMoved;
+    undo->whiteKingMoved    = whiteKingMoved;
+
+    undo->blackRookMoved0   = blackRooksMoved[0];
+    undo->blackRookMoved1   = blackRooksMoved[1];
+    undo->whiteRookMoved0   = whiteRooksMoved[0];
+    undo->whiteRookMoved1   = whiteRooksMoved[1];
+
+
+    // step 2, edit zobrist hash
+    zobristHash ^= zobristCastling[getZobristCastlingIndex(blackKingMoved, whiteKingMoved, whiteRooksMoved, blackRooksMoved)];
+    if (enPassantSquare != -1)
+    {
+        zobristHash ^= zobristEnPassant[enPassantSquare % 8];
+    }
+
+    // step 3, capture
     if (move.type == Move::MoveType::EnPassantNegative || move.type == Move::MoveType::EnPassantPositive)
     {
-        // compute the ep capture index (the pawn that is removed)
-        int epCapIdx = white ? (move.destinationIndex - 8) : (move.destinationIndex + 8);
-        uint64_t &oppPawns = *getBitboardRef(Pawn, !white);
-        oppPawns &= ~(1ULL << epCapIdx);
+        // compute capture index
+        const int epCaptureSquare = white ? (move.destinationIndex - 8) : (move.destinationIndex + 8);
+        uint64_t &opponentPawns = *getBitboardRef(Pawn, !white);
 
-        undo->capturedPiece  = Pawn;
-        undo->capturedSquare = epCapIdx;
+        // remove the pawn (and edit the zobrist):
+        opponentPawns &= ~(1ULL << epCaptureSquare);
+        zobristHash ^= zobristPiece[zobristOpponentKey][Pawn][epCaptureSquare];
+
+        undo->capturedPiece = Pawn;
+        undo->capturedSquare = epCaptureSquare;
     }
-    else
+
+    else if (move.type == Move::MoveType::Capture)
     {
-        int capturedType;
-        if (detectCapture(move.destinationIndex, white, capturedType))
+        int capturedPiece = -1;
+        if (!detectCapture(move.destinationIndex, white, capturedPiece))
         {
-            undo->capturedPiece  = capturedType;
-            undo->capturedSquare = move.destinationIndex;
-
-            uint64_t &oppBitboard = *getBitboardRef(capturedType, !white);
-            oppBitboard &= ~(1ULL << move.destinationIndex);
+            assert(false && "move type; captured, without capturing a piece");
         }
+        if (capturedPiece == Rook)
+        {
+            if (move.destinationIndex % 8 == 0)
+            {
+                if (white)
+                {
+                    whiteRooksMoved[0] = true;
+                }
+                else
+                {
+                    blackRooksMoved[0] = true;
+                }
+            }
+            else if (move.destinationIndex % 8 == 7)
+            {
+                if (white)
+                {
+                    whiteRooksMoved[1] = true;
+                }
+                else
+                {
+                    blackRooksMoved[1] = true;
+                }
+            }
+        }
+
+        uint64_t &opponentBitboard = *getBitboardRef(capturedPiece, !white);
+        
+        opponentBitboard &= ~(1ULL << move.destinationIndex);
+        zobristHash ^= zobristPiece[zobristOpponentKey][capturedPiece][move.destinationIndex];
+
+        undo->capturedPiece = capturedPiece;
+        undo->capturedSquare = move.destinationIndex;
     }
 
-    // special type moves now:
+    
+    // step 4, move
+    enPassantSquare = -1;
+    uint64_t &pieceBitboard = *getBitboardRef(move.piece, white);
     if (move.piece == Pawn)
     {
-        enPassantSquare = -1;
         if (move.sourceIndex + 16 == move.destinationIndex || move.sourceIndex - 16 == move.destinationIndex)
         {
             enPassantSquare = move.destinationIndex;
 
-            movingBitboard &= ~(1ULL << move.sourceIndex);
-            movingBitboard |= (1ULL << move.destinationIndex);
+            // move the piece
+            pieceBitboard &= ~(1ULL << move.sourceIndex);
+            zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.sourceIndex];
+
+            pieceBitboard |= (1ULL << move.destinationIndex);
+            zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.destinationIndex];
         }
         else if (move.type == Move::MoveType::Promotion)
         {
-            movingBitboard &= ~(1ULL << move.sourceIndex);
-            uint64_t &promBitboard = *getBitboardRef(move.promotionPiece, white);
-            promBitboard |= (1ULL << move.destinationIndex);
+            // start by removing the pawn:
+            pieceBitboard &= ~(1ULL << move.sourceIndex);
+            zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.sourceIndex];
+
+            // now get the promotion piece's bitboard, and add to it.
+            uint64_t &promotionBitboard = *getBitboardRef(move.promotionPiece, white);
+
+            promotionBitboard |= (1ULL << move.destinationIndex);
+            zobristHash ^= zobristPiece[zobristMovedKey][move.promotionPiece][move.destinationIndex];
         }
         else
         {
-            movingBitboard &= ~(1ULL << move.sourceIndex);
-            movingBitboard |= (1ULL << move.destinationIndex);
+            // normal base move
+            pieceBitboard &= ~(1ULL << move.sourceIndex);
+            zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.sourceIndex];
+
+            pieceBitboard |= (1ULL << move.destinationIndex);
+            zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.destinationIndex];
         }
     }
     else if (move.piece == King)
     {
+        // board state manipulation
         if (white)
         {
             whiteKingMoved = true;
@@ -869,109 +908,227 @@ void Board::movePiece(Move& move, Undo* undo)
         {
             blackKingMoved = true;
         }
-        
+
+        // castling:
         if (move.type == Move::MoveType::CastleKingside)
         {
-            // we move 2 to the right, and then move the rook 2 to the left
-            movingBitboard &= ~(1ULL << move.sourceIndex);
-            movingBitboard |= (1ULL << move.destinationIndex);
+            // board state manipulation again:
+            if (white)
+            {
+                whiteRooksMoved[1] = true;
+            }
+            else
+            {
+                blackRooksMoved[1] = true;
+            }
 
+            // now piece manipulation
+
+            // move the king first:
+            pieceBitboard &= ~(1ULL << move.sourceIndex);
+            zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.sourceIndex];
+            
+            pieceBitboard |= (1ULL << move.destinationIndex);
+            zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.destinationIndex];
+
+            // now get the rooks bitboard move it:
             uint64_t &rookBitboard = *getBitboardRef(Rook, white);
+            
+            // king side, so we know its destination + 1 (for starting), and destination - 1 for end
             rookBitboard &= ~(1ULL << (move.destinationIndex + 1));
-            rookBitboard |= (1ULL << (move.sourceIndex + 1));
+            zobristHash ^= zobristPiece[zobristMovedKey][Rook][move.destinationIndex + 1];
+            
+            rookBitboard |= (1ULL << (move.destinationIndex - 1));
+            zobristHash ^= zobristPiece[zobristMovedKey][Rook][move.destinationIndex - 1];
         }
+        // now queen side :(
         else if (move.type == Move::MoveType::CastleQueenside)
         {
-            // king 2 to the left, rook 1 to the right of that
-            movingBitboard &= ~(1ULL << move.sourceIndex);
-            movingBitboard |= (1ULL << move.destinationIndex);
+            // board state manipulation again:
+            if (white)
+            {
+                whiteRooksMoved[0] = true;
+            }
+            else
+            {
+                blackRooksMoved[0] = true;
+            }
 
+            // move the king to start
+            pieceBitboard &= ~(1ULL << move.sourceIndex);
+            zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.sourceIndex];
+
+            pieceBitboard |= (1ULL << move.destinationIndex);
+            zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.destinationIndex];
+            
             uint64_t &rookBitboard = *getBitboardRef(Rook, white);
+            // king goes 2 to the left, so rook is 1 + that, and 2 away from that
+
             rookBitboard &= ~(1ULL << (move.destinationIndex - 2));
+            zobristHash ^= zobristPiece[zobristMovedKey][Rook][move.destinationIndex - 2];
+
             rookBitboard |= (1ULL << (move.destinationIndex + 1));
+            zobristHash ^= zobristPiece[zobristMovedKey][Rook][move.destinationIndex + 1];
         }
+        // normal move!
         else
         {
-            // just move normally
-            movingBitboard &= ~(1ULL << move.sourceIndex);
-            movingBitboard |= (1ULL << move.destinationIndex);
+            pieceBitboard &= ~(1ULL << move.sourceIndex);
+            zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.sourceIndex];
+
+            pieceBitboard |= (1ULL << move.destinationIndex);
+            zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.destinationIndex];
         }
     }
     else if (move.piece == Rook)
     {
-        // just save data that it HAS moved and then do the default case.
         if (move.sourceIndex % 8 == 0)
         {
-            if (white) whiteRooksMoved[0] = true;
-            else blackRooksMoved[0] = true;
+            if (white)
+            {
+                whiteRooksMoved[0] = true;
+            }
+            else
+            {
+                blackRooksMoved[0] = true;
+            }
         }
         else if (move.sourceIndex % 8 == 7)
         {
-            if (white) whiteRooksMoved[1] = true;
-            else blackRooksMoved[1] = true;
+            if (white)
+            {
+                whiteRooksMoved[1] = true;
+            }
+            else
+            {
+                blackRooksMoved[1] = true;
+            }
         }
 
-        movingBitboard &= ~(1ULL << move.sourceIndex);
-        movingBitboard |= (1ULL << move.destinationIndex);
+        pieceBitboard &= ~(1ULL << move.sourceIndex);
+        zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.sourceIndex];
+    
+        pieceBitboard |= (1ULL << move.destinationIndex);
+        zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.destinationIndex];
     }
     else
     {
-        movingBitboard &= ~(1ULL << move.sourceIndex);
-        movingBitboard |= (1ULL << move.destinationIndex);
+        pieceBitboard &= ~(1ULL << move.sourceIndex);
+        zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.sourceIndex];
+    
+        pieceBitboard |= (1ULL << move.destinationIndex);
+        zobristHash ^= zobristPiece[zobristMovedKey][move.piece][move.destinationIndex];
     }
 
-    // flip at the end instead of begginning for safety
+
+    // step 5, compute new rights and en passant, then finish hashing
+    zobristHash ^= zobristCastling[getZobristCastlingIndex(blackKingMoved, whiteKingMoved, whiteRooksMoved, blackRooksMoved)];
+    if (enPassantSquare != -1)
+    {
+        zobristHash ^= zobristEnPassant[enPassantSquare % 8];
+    }
+    zobristHash ^= zobristSideToMove;
+
     whiteTurn = !whiteTurn;
 }
 
+// compltetely rewritten
 void Board::unmove(Undo& undo)
 {
-    uint64_t& pieceBitboard = *getBitboardRef(undo.movedPiece, undo.white);
-    // remove the piece and restore it:
-    pieceBitboard &= ~(1ULL << undo.destinationIndex);
-    pieceBitboard |= (1ULL << undo.sourceIndex);
+    const int zobristMovedKey = undo.white ? 0 : 1;
+    const int zobristOpponentKey = undo.white ? 1 : 0;
+    whiteTurn = !whiteTurn;
 
-    if (undo.promotionPiece != -1)
+    // revert post move hashing
+    zobristHash ^= zobristSideToMove;
+    zobristHash ^= zobristCastling[getZobristCastlingIndex(blackKingMoved, whiteKingMoved, whiteRooksMoved, blackRooksMoved)];
+    if (enPassantSquare != -1)
     {
-        // remove the promoted piece from its bitboard
-        uint64_t& promotionPieceBitboard = *getBitboardRef(undo.promotionPiece, undo.white);
-        promotionPieceBitboard &= ~(1ULL << undo.destinationIndex);
+        zobristHash ^= zobristEnPassant[enPassantSquare % 8];
     }
-
-    if (undo.capturedPiece != -1)
-    {
-        uint64_t& capturedPieceBitboard = *getBitboardRef(undo.capturedPiece, !undo.white);
-        capturedPieceBitboard |= (1ULL << undo.capturedSquare);
-    }
+    
+    // revert post move piece positions (doesnt handle promotion just yet)
+    // 2 cases here, castling, and everything else
+    // FROM HERE
+    uint64_t &pieceBitboard = *getBitboardRef(undo.movedPiece, undo.white);
 
     int delta = undo.destinationIndex - undo.sourceIndex;
     if (undo.movedPiece == King && (delta == 2 || delta == -2))
     {
-        uint64_t& rookBitboard = *getBitboardRef(Rook, undo.white);
+        uint64_t &rookBitboard = *getBitboardRef(Rook, undo.white);
         // kingside
         if (delta == 2)
         {
-            rookBitboard &= ~(1ULL << (undo.sourceIndex + 1));
+            rookBitboard &= ~(1ULL << (undo.destinationIndex - 1));
+            zobristHash ^= zobristPiece[zobristMovedKey][Rook][undo.destinationIndex - 1];
+            
             rookBitboard |= (1ULL << (undo.destinationIndex + 1));
+            zobristHash ^= zobristPiece[zobristMovedKey][Rook][undo.destinationIndex + 1];
         }
-        // queenside
         else
         {
             rookBitboard &= ~(1ULL << (undo.destinationIndex + 1));
+            zobristHash ^= zobristPiece[zobristMovedKey][Rook][undo.destinationIndex + 1];
+            
             rookBitboard |= (1ULL << (undo.destinationIndex - 2));
+            zobristHash ^= zobristPiece[zobristMovedKey][Rook][undo.destinationIndex - 2];
+            
         }
+        
+        pieceBitboard &= ~(1ULL << undo.destinationIndex);
+        zobristHash ^= zobristPiece[zobristMovedKey][undo.movedPiece][undo.destinationIndex];
+        
+        pieceBitboard |= (1ULL << undo.sourceIndex);
+        zobristHash ^= zobristPiece[zobristMovedKey][undo.movedPiece][undo.sourceIndex];
+    }
+    else if (undo.movedPiece == Pawn && undo.promotionPiece != -1)
+    {
+        uint64_t &promotionBitboard = *getBitboardRef(undo.promotionPiece, undo.white);
+
+        promotionBitboard &= ~(1ULL << undo.destinationIndex);
+        zobristHash ^= zobristPiece[zobristMovedKey][undo.promotionPiece][undo.destinationIndex];
+
+        pieceBitboard |= (1ULL << undo.sourceIndex);
+        zobristHash ^= zobristPiece[zobristMovedKey][undo.movedPiece][undo.sourceIndex];
+    }
+    else
+    {
+        pieceBitboard &= ~(1ULL << undo.destinationIndex);
+        zobristHash ^= zobristPiece[zobristMovedKey][undo.movedPiece][undo.destinationIndex];
+        
+        pieceBitboard |= (1ULL << undo.sourceIndex);
+        zobristHash ^= zobristPiece[zobristMovedKey][undo.movedPiece][undo.sourceIndex];
+    }
+    // TO HERE (is the error)
+
+    // restore pieces that were captured during the move.
+    // restore pieces that were captured during the move.
+    if (undo.capturedPiece != -1)
+    {
+        uint64_t &capturedBitboard = *getBitboardRef(undo.capturedPiece, !undo.white);
+
+        capturedBitboard |= (1ULL << undo.capturedSquare);
+        zobristHash ^= zobristPiece[zobristOpponentKey][undo.capturedPiece][undo.capturedSquare];
     }
 
-    whiteKingMoved = undo.whiteKingMoved;
-    whiteRooksMoved[0] = undo.whiteRookMoved0;
-    whiteRooksMoved[1] = undo.whiteRookMoved1;
-    
-    blackKingMoved = undo.blackKingMoved;
+    // restore board state from undo:
     blackRooksMoved[0] = undo.blackRookMoved0;
     blackRooksMoved[1] = undo.blackRookMoved1;
-    
+
+    whiteRooksMoved[0] = undo.whiteRookMoved0;
+    whiteRooksMoved[1] = undo.whiteRookMoved1;
+
+    whiteKingMoved = undo.whiteKingMoved;
+    blackKingMoved = undo.blackKingMoved;
+
     enPassantSquare = undo.enPassantSquare;
-    whiteTurn = undo.white;
+
+    // restore rights and everything:
+    zobristHash ^= zobristCastling[getZobristCastlingIndex(blackKingMoved, whiteKingMoved, whiteRooksMoved, blackRooksMoved)];
+    if (enPassantSquare != -1)
+    {
+        zobristHash ^= zobristEnPassant[enPassantSquare % 8];
+    }
 }
 
 // Mostly for debugging but if it must be used then use it
@@ -1080,3 +1237,36 @@ void Board::disableCastling()
     blackRooksMoved[1] = true;
 }
 
+void Board::initZobrist()
+{
+    // using a fixed seed so we can reproduce results
+    std::mt19937_64 rng(2025);
+    std::uniform_int_distribution<uint64_t> dist(0, UINT64_MAX);
+
+    for (int color = 0; color < 2; color++)
+    {
+        for (int piece = 0; piece < 6; piece++)
+        {
+            for (int square = 0; square < 64; square++)
+            {
+                zobristPiece[color][piece][square] = dist(rng);                
+            }
+        }
+    }
+
+    for (int i = 0; i < 16; i++) zobristCastling[i] = dist(rng);
+    for (int i = 0; i < 8; i++) zobristEnPassant[i] = dist(rng);
+    zobristSideToMove = dist(rng);
+
+}
+
+
+uint8_t Board::getZobristCastlingIndex(bool blackKing, bool whiteKing, bool whiteRooks[2], bool blackRooks[2])
+{
+    uint8_t rights = 0;
+    if (whiteKing && !whiteRooksMoved[1]) { rights |= (1 << 0); }
+    if (whiteKing && !whiteRooksMoved[0]) { rights |= (1 << 1); }
+    if (blackKing && !blackRooksMoved[1]) { rights |= (1 << 2); }
+    if (blackKing && !blackRooksMoved[0]) { rights |= (1 << 3); }
+    return rights;
+}

@@ -12,7 +12,7 @@
 
 # =============================================================================
 # Project: scene_opengl
-# Configurations: Release
+# Configurations: Debug
 # =============================================================================
 
 #############################################
@@ -24,7 +24,7 @@ ninja_required_version = 1.5
 #############################################
 # Set configuration variable for custom commands.
 
-CONFIGURATION = Release
+CONFIGURATION = Debug
 # =============================================================================
 # Include auxiliary files.
 
@@ -49,81 +49,81 @@ cmake_ninja_workdir = C$:\Users\maana\Documents\coding_projects\cpp_projects\che
 
 build cmake_object_order_depends_target_scene_opengl: phony || .
 
-build CMakeFiles\scene_opengl.dir\openglCode\src\vbo.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Release C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\src\vbo.cpp || cmake_object_order_depends_target_scene_opengl
-  CONFIG = Release
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD
+build CMakeFiles\scene_opengl.dir\openglCode\src\vbo.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Debug C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\src\vbo.cpp || cmake_object_order_depends_target_scene_opengl
+  CONFIG = Debug
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -std:c++20 -MDd
   INCLUDES = -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\headers -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\headers -external:IC:\Users\maana\vcpkg\installed\x64-windows-static\include -external:W0
   OBJECT_DIR = CMakeFiles\scene_opengl.dir
   OBJECT_FILE_DIR = CMakeFiles\scene_opengl.dir\openglCode\src
   TARGET_COMPILE_PDB = CMakeFiles\scene_opengl.dir\
   TARGET_PDB = scene_opengl.pdb
 
-build CMakeFiles\scene_opengl.dir\openglCode\src\vao.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Release C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\src\vao.cpp || cmake_object_order_depends_target_scene_opengl
-  CONFIG = Release
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD
+build CMakeFiles\scene_opengl.dir\openglCode\src\vao.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Debug C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\src\vao.cpp || cmake_object_order_depends_target_scene_opengl
+  CONFIG = Debug
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -std:c++20 -MDd
   INCLUDES = -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\headers -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\headers -external:IC:\Users\maana\vcpkg\installed\x64-windows-static\include -external:W0
   OBJECT_DIR = CMakeFiles\scene_opengl.dir
   OBJECT_FILE_DIR = CMakeFiles\scene_opengl.dir\openglCode\src
   TARGET_COMPILE_PDB = CMakeFiles\scene_opengl.dir\
   TARGET_PDB = scene_opengl.pdb
 
-build CMakeFiles\scene_opengl.dir\openglCode\src\window.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Release C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\src\window.cpp || cmake_object_order_depends_target_scene_opengl
-  CONFIG = Release
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD
+build CMakeFiles\scene_opengl.dir\openglCode\src\window.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Debug C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\src\window.cpp || cmake_object_order_depends_target_scene_opengl
+  CONFIG = Debug
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -std:c++20 -MDd
   INCLUDES = -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\headers -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\headers -external:IC:\Users\maana\vcpkg\installed\x64-windows-static\include -external:W0
   OBJECT_DIR = CMakeFiles\scene_opengl.dir
   OBJECT_FILE_DIR = CMakeFiles\scene_opengl.dir\openglCode\src
   TARGET_COMPILE_PDB = CMakeFiles\scene_opengl.dir\
   TARGET_PDB = scene_opengl.pdb
 
-build CMakeFiles\scene_opengl.dir\openglCode\src\shaderProgram.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Release C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\src\shaderProgram.cpp || cmake_object_order_depends_target_scene_opengl
-  CONFIG = Release
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD
+build CMakeFiles\scene_opengl.dir\openglCode\src\shaderProgram.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Debug C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\src\shaderProgram.cpp || cmake_object_order_depends_target_scene_opengl
+  CONFIG = Debug
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -std:c++20 -MDd
   INCLUDES = -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\headers -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\headers -external:IC:\Users\maana\vcpkg\installed\x64-windows-static\include -external:W0
   OBJECT_DIR = CMakeFiles\scene_opengl.dir
   OBJECT_FILE_DIR = CMakeFiles\scene_opengl.dir\openglCode\src
   TARGET_COMPILE_PDB = CMakeFiles\scene_opengl.dir\
   TARGET_PDB = scene_opengl.pdb
 
-build CMakeFiles\scene_opengl.dir\openglCode\src\stb.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Release C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\src\stb.cpp || cmake_object_order_depends_target_scene_opengl
-  CONFIG = Release
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD
+build CMakeFiles\scene_opengl.dir\openglCode\src\stb.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Debug C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\src\stb.cpp || cmake_object_order_depends_target_scene_opengl
+  CONFIG = Debug
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -std:c++20 -MDd
   INCLUDES = -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\headers -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\headers -external:IC:\Users\maana\vcpkg\installed\x64-windows-static\include -external:W0
   OBJECT_DIR = CMakeFiles\scene_opengl.dir
   OBJECT_FILE_DIR = CMakeFiles\scene_opengl.dir\openglCode\src
   TARGET_COMPILE_PDB = CMakeFiles\scene_opengl.dir\
   TARGET_PDB = scene_opengl.pdb
 
-build CMakeFiles\scene_opengl.dir\openglCode\src\texture.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Release C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\src\texture.cpp || cmake_object_order_depends_target_scene_opengl
-  CONFIG = Release
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD
+build CMakeFiles\scene_opengl.dir\openglCode\src\texture.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Debug C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\src\texture.cpp || cmake_object_order_depends_target_scene_opengl
+  CONFIG = Debug
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -std:c++20 -MDd
   INCLUDES = -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\headers -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\headers -external:IC:\Users\maana\vcpkg\installed\x64-windows-static\include -external:W0
   OBJECT_DIR = CMakeFiles\scene_opengl.dir
   OBJECT_FILE_DIR = CMakeFiles\scene_opengl.dir\openglCode\src
   TARGET_COMPILE_PDB = CMakeFiles\scene_opengl.dir\
   TARGET_PDB = scene_opengl.pdb
 
-build CMakeFiles\scene_opengl.dir\src\board.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Release C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\src\board.cpp || cmake_object_order_depends_target_scene_opengl
-  CONFIG = Release
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD
+build CMakeFiles\scene_opengl.dir\src\board.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Debug C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\src\board.cpp || cmake_object_order_depends_target_scene_opengl
+  CONFIG = Debug
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -std:c++20 -MDd
   INCLUDES = -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\headers -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\headers -external:IC:\Users\maana\vcpkg\installed\x64-windows-static\include -external:W0
   OBJECT_DIR = CMakeFiles\scene_opengl.dir
   OBJECT_FILE_DIR = CMakeFiles\scene_opengl.dir\src
   TARGET_COMPILE_PDB = CMakeFiles\scene_opengl.dir\
   TARGET_PDB = scene_opengl.pdb
 
-build CMakeFiles\scene_opengl.dir\src\aiMain.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Release C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\src\aiMain.cpp || cmake_object_order_depends_target_scene_opengl
-  CONFIG = Release
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD
+build CMakeFiles\scene_opengl.dir\src\aiMain.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Debug C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\src\aiMain.cpp || cmake_object_order_depends_target_scene_opengl
+  CONFIG = Debug
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -std:c++20 -MDd
   INCLUDES = -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\headers -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\headers -external:IC:\Users\maana\vcpkg\installed\x64-windows-static\include -external:W0
   OBJECT_DIR = CMakeFiles\scene_opengl.dir
   OBJECT_FILE_DIR = CMakeFiles\scene_opengl.dir\src
   TARGET_COMPILE_PDB = CMakeFiles\scene_opengl.dir\
   TARGET_PDB = scene_opengl.pdb
 
-build CMakeFiles\scene_opengl.dir\src\ai.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Release C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\src\ai.cpp || cmake_object_order_depends_target_scene_opengl
-  CONFIG = Release
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD
+build CMakeFiles\scene_opengl.dir\src\ai.cpp.obj: CXX_COMPILER__scene_opengl_unscanned_Debug C$:\Users\maana\Documents\coding_projects\cpp_projects\chess\src\ai.cpp || cmake_object_order_depends_target_scene_opengl
+  CONFIG = Debug
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -std:c++20 -MDd
   INCLUDES = -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\openglCode\headers -IC:\Users\maana\Documents\coding_projects\cpp_projects\chess\headers -external:IC:\Users\maana\vcpkg\installed\x64-windows-static\include -external:W0
   OBJECT_DIR = CMakeFiles\scene_opengl.dir
   OBJECT_FILE_DIR = CMakeFiles\scene_opengl.dir\src
@@ -138,13 +138,13 @@ build CMakeFiles\scene_opengl.dir\src\ai.cpp.obj: CXX_COMPILER__scene_opengl_uns
 #############################################
 # Link the executable scene_opengl.exe
 
-build scene_opengl.exe: CXX_EXECUTABLE_LINKER__scene_opengl_Release CMakeFiles\scene_opengl.dir\openglCode\src\vbo.cpp.obj CMakeFiles\scene_opengl.dir\openglCode\src\vao.cpp.obj CMakeFiles\scene_opengl.dir\openglCode\src\window.cpp.obj CMakeFiles\scene_opengl.dir\openglCode\src\shaderProgram.cpp.obj CMakeFiles\scene_opengl.dir\openglCode\src\stb.cpp.obj CMakeFiles\scene_opengl.dir\openglCode\src\texture.cpp.obj CMakeFiles\scene_opengl.dir\src\board.cpp.obj CMakeFiles\scene_opengl.dir\src\aiMain.cpp.obj CMakeFiles\scene_opengl.dir\src\ai.cpp.obj | C$:\Users\maana\vcpkg\installed\x64-windows-static\lib\glfw3.lib C$:\Users\maana\vcpkg\installed\x64-windows-static\lib\glm.lib C$:\Users\maana\vcpkg\installed\x64-windows-static\lib\glad.lib
-  CONFIG = Release
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -MD
-  LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console
-  LINK_LIBRARIES = opengl32.lib  C:\Users\maana\vcpkg\installed\x64-windows-static\lib\glfw3.lib  C:\Users\maana\vcpkg\installed\x64-windows-static\lib\glm.lib  C:\Users\maana\vcpkg\installed\x64-windows-static\lib\glad.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib
+build scene_opengl.exe: CXX_EXECUTABLE_LINKER__scene_opengl_Debug CMakeFiles\scene_opengl.dir\openglCode\src\vbo.cpp.obj CMakeFiles\scene_opengl.dir\openglCode\src\vao.cpp.obj CMakeFiles\scene_opengl.dir\openglCode\src\window.cpp.obj CMakeFiles\scene_opengl.dir\openglCode\src\shaderProgram.cpp.obj CMakeFiles\scene_opengl.dir\openglCode\src\stb.cpp.obj CMakeFiles\scene_opengl.dir\openglCode\src\texture.cpp.obj CMakeFiles\scene_opengl.dir\src\board.cpp.obj CMakeFiles\scene_opengl.dir\src\aiMain.cpp.obj CMakeFiles\scene_opengl.dir\src\ai.cpp.obj | C$:\Users\maana\vcpkg\installed\x64-windows-static\debug\lib\glfw3.lib C$:\Users\maana\vcpkg\installed\x64-windows-static\debug\lib\glm.lib C$:\Users\maana\vcpkg\installed\x64-windows-static\debug\lib\glad.lib
+  CONFIG = Debug
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -MDd
+  LINK_FLAGS = /machine:x64 /debug /INCREMENTAL /subsystem:console
+  LINK_LIBRARIES = opengl32.lib  C:\Users\maana\vcpkg\installed\x64-windows-static\debug\lib\glfw3.lib  C:\Users\maana\vcpkg\installed\x64-windows-static\debug\lib\glm.lib  C:\Users\maana\vcpkg\installed\x64-windows-static\debug\lib\glad.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib
   OBJECT_DIR = CMakeFiles\scene_opengl.dir
-  POST_BUILD = C:\Windows\system32\cmd.exe /C "cd /D C:\Users\maana\Documents\coding_projects\cpp_projects\chess\build && C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -noprofile -executionpolicy Bypass -file C:/Users/maana/vcpkg/scripts/buildsystems/msbuild/applocal.ps1 -targetBinary C:/Users/maana/Documents/coding_projects/cpp_projects/chess/build/scene_opengl.exe -installedDir C:/Users/maana/vcpkg/installed/x64-windows-static/bin -OutVariable out"
+  POST_BUILD = C:\Windows\system32\cmd.exe /C "cd /D C:\Users\maana\Documents\coding_projects\cpp_projects\chess\build && C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -noprofile -executionpolicy Bypass -file C:/Users/maana/vcpkg/scripts/buildsystems/msbuild/applocal.ps1 -targetBinary C:/Users/maana/Documents/coding_projects/cpp_projects/chess/build/scene_opengl.exe -installedDir C:/Users/maana/vcpkg/installed/x64-windows-static/debug/bin -OutVariable out"
   PRE_LINK = cd .
   TARGET_COMPILE_PDB = CMakeFiles\scene_opengl.dir\
   TARGET_FILE = scene_opengl.exe

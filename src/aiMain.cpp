@@ -1,3 +1,6 @@
+#define _CRTDBG_MAP_ALLOC
+#include <crtdbg.h>
+
 #include"iostream"
 #include"glad/glad.h"
 #include"GLFW/glfw3.h"
@@ -288,4 +291,29 @@ int main()
 
     }
 
+
+    instanceVbo.release();
+    globalVbo.release();
+    vao.release();
+    window.release();
+
+    whitePawnTexture.release();
+    whiteKnightTexture.release();
+    whiteBishopTexture.release();
+    whiteRookTexture.release();
+    whiteQueenTexture.release();
+    whiteKingTexture.release();
+    
+    blackPawnTexture.release();
+    blackKnightTexture.release();
+    blackBishopTexture.release();
+    blackRookTexture.release();
+    blackQueenTexture.release();
+    blackKingTexture.release();
+
+    whiteSquare.release();
+    blackSquare.release();
+    opaqueGreenSquare.release();
+
+    std::cout << ai.transpositionTable.size();
 }
