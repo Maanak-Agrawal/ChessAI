@@ -1,7 +1,9 @@
 #include"board.h"
+#include"test.h"
 
 // MOST OF THESE ARE 'private' functions
 // Helpers to get Specific pieces, and help make bitboard manipulation a bit easier
+
 std::vector<int> Board::bitboardToIndices(uint64_t bitboard)
 {
     std::vector<int> indices;
@@ -21,7 +23,7 @@ std::vector<int> Board::bitboardToIndices(uint64_t bitboard)
 
 std::vector<int> Board::getPieces(int pieceType, bool white) const
 {
-    uint64_t bitboard = 0ULL;
+    uint64_t bitboard = 1ULL;
     switch(pieceType)
     {
         case Pawn:   bitboard = white ? whitePawns : blackPawns; break;
@@ -30,7 +32,9 @@ std::vector<int> Board::getPieces(int pieceType, bool white) const
         case Rook:   bitboard = white ? whiteRooks : blackRooks; break;
         case Queen:  bitboard = white ? whiteQueens : blackQueens; break;
         case King:   bitboard = white ? whiteKings : blackKings; break;
+        default: break;
     }
+
 
     return bitboardToIndices(bitboard);
 }
@@ -97,13 +101,13 @@ int Board::getKingIndex(bool white)
 {
     uint64_t bitboard = *getBitboardRef(King, white);
     if (bitboard == 0) return -1;
-#if defined(_MSC_VER)
-    unsigned long idx;
-    _BitScanForward64(&idx, bitboard);
-    return (int)idx;
-#else
-    return __builtin_ctzll(bitboard);
-#endif    
+    #if defined(_MSC_VER)
+        unsigned long idx;
+        _BitScanForward64(&idx, bitboard);
+        return (int)idx;
+    #else
+        return __builtin_ctzll(bitboard);
+    #endif    
 }
 
 // Helpers for check and general attacking stuff
@@ -730,11 +734,30 @@ std::vector<Move> Board::legalMoves(const int type, const int sourceIndex)
             break;
     }
 
-    for (Move m : moves)
+    if (moves.size() != moves.capacity())
     {
-        if (m.white != whiteOccupied(sourceIndex))
+        moves.shrink_to_fit();
+    }
+    if (type == Knight && sourceIndex == 45)
+    {
+        if (!moves.empty())
         {
-            continue;
+            Move& m1 = moves[0];
+            if (m1.sourceIndex == 45 && m1.destinationIndex == 62 && m1.piece == Knight && m1.white == true && m1.white != whiteTurn)
+            {
+                for (Move m : moves)
+                {
+                    if (m.white != whiteTurn)
+                    {
+                        std::cout << "Move has been generated with incorrect color!\n";
+                        std::cout << "\tSource: " << m.sourceIndex << "\n";
+                        std::cout << "\tDestination: " << m.destinationIndex << "\n";
+                        std::cout << "\tPiece: " << m.piece << "\n";
+                        std::cout << "\tMove Type: " << m.type << "\n";
+                        test->pauseDraw(this);
+                    }
+                }
+            }
         }
     }
 
@@ -765,6 +788,7 @@ void Board::movePiece(Move& move, Undo* undo)
     const bool white = whiteOccupied(move.sourceIndex);
     if (whiteTurn != white)
     {
+        std::cout << "bareopijropiaehfiasjhd.\n";
         return;
     }
     // useful constants:
@@ -819,10 +843,7 @@ void Board::movePiece(Move& move, Undo* undo)
     else if (move.type == Move::MoveType::Capture)
     {
         int capturedPiece = -1;
-        if (!detectCapture(move.destinationIndex, white, capturedPiece))
-        {
-            assert(false && "move type; captured, without capturing a piece");
-        }
+        detectCapture(move.destinationIndex, white, capturedPiece);
         if (capturedPiece == Rook)
         {
             if (move.destinationIndex % 8 == 0)
@@ -1040,16 +1061,22 @@ void Board::unmove(Undo& undo)
     whiteTurn = !whiteTurn;
 
     // revert post move hashing
-    zobristHash ^= zobristSideToMove;
     zobristHash ^= zobristCastling[getZobristCastlingIndex(blackKingMoved, whiteKingMoved, whiteRooksMoved, blackRooksMoved)];
     if (enPassantSquare != -1)
     {
         zobristHash ^= zobristEnPassant[enPassantSquare % 8];
     }
     
-    // revert post move piece positions (doesnt handle promotion just yet)
-    // 2 cases here, castling, and everything else
-    // FROM HERE
+    // restore pieces that were captured during the move
+    if (undo.capturedPiece != -1)
+    {
+        uint64_t &capturedBitboard = *getBitboardRef(undo.capturedPiece, !undo.white);
+
+        capturedBitboard |= (1ULL << undo.capturedSquare);
+        zobristHash ^= zobristPiece[zobristOpponentKey][undo.capturedPiece][undo.capturedSquare];
+    }
+
+
     uint64_t &pieceBitboard = *getBitboardRef(undo.movedPiece, undo.white);
 
     int delta = undo.destinationIndex - undo.sourceIndex;
@@ -1099,17 +1126,6 @@ void Board::unmove(Undo& undo)
         pieceBitboard |= (1ULL << undo.sourceIndex);
         zobristHash ^= zobristPiece[zobristMovedKey][undo.movedPiece][undo.sourceIndex];
     }
-    // TO HERE (is the error)
-
-    // restore pieces that were captured during the move.
-    // restore pieces that were captured during the move.
-    if (undo.capturedPiece != -1)
-    {
-        uint64_t &capturedBitboard = *getBitboardRef(undo.capturedPiece, !undo.white);
-
-        capturedBitboard |= (1ULL << undo.capturedSquare);
-        zobristHash ^= zobristPiece[zobristOpponentKey][undo.capturedPiece][undo.capturedSquare];
-    }
 
     // restore board state from undo:
     blackRooksMoved[0] = undo.blackRookMoved0;
@@ -1129,6 +1145,7 @@ void Board::unmove(Undo& undo)
     {
         zobristHash ^= zobristEnPassant[enPassantSquare % 8];
     }
+    zobristHash ^= zobristSideToMove;
 }
 
 // Mostly for debugging but if it must be used then use it
@@ -1191,7 +1208,6 @@ bool Board::isOver()
 {
     return checkmate(true) || checkmate(false) || stalemate(true) || stalemate(false);
 }
-
 
 // for the FEN encoder/decoder
 void Board::wipeBoard()
@@ -1259,7 +1275,6 @@ void Board::initZobrist()
     zobristSideToMove = dist(rng);
 
 }
-
 
 uint8_t Board::getZobristCastlingIndex(bool blackKing, bool whiteKing, bool whiteRooks[2], bool blackRooks[2])
 {

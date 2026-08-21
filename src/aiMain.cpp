@@ -187,10 +187,12 @@ int main()
                 }
             }
         }    
-        // RUN THE AI AGAINST ITSELF ORRRRRRR (run it against the human in the above section)
         else 
         {
-            ai.runSelf();
+            if (glfwGetMouseButton(window.get(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS)
+            {
+                ai.runSelf();
+            }
         }
 
         // RENDER EVERYTHIGN

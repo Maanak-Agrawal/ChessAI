@@ -1,5 +1,4 @@
-ai is very slow
-transposition table is busted up, no idea why
-Bug with queen found, just combining bishop and rook arrays is a bad idea because internally they mark the piece moving as a bishop/rook. So we just dont avoid checks accurately
+zobrist hashing is troublesome
+ai is troublesome
 
 

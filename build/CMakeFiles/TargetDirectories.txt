@@ -1,3 +1,0 @@
-C:/Users/maana/Documents/coding_projects/cpp_projects/chess/build/CMakeFiles/scene_opengl.dir
-C:/Users/maana/Documents/coding_projects/cpp_projects/chess/build/CMakeFiles/edit_cache.dir
-C:/Users/maana/Documents/coding_projects/cpp_projects/chess/build/CMakeFiles/rebuild_cache.dir

@@ -13,6 +13,8 @@
 #include"move.h"
 #include"undo.h"
 
+class Test;
+
 struct Board
 {
     uint64_t whitePawns   = 0x000000000000FF00ULL;
@@ -21,7 +23,7 @@ struct Board
     uint64_t whiteRooks   = 0x0000000000000081ULL;
     uint64_t whiteQueens  = 0x0000000000000008ULL;
     uint64_t whiteKings   = 0x0000000000000010ULL;
-    
+
     uint64_t blackPawns   = 0x00FF000000000000ULL;
     uint64_t blackKnights = 0x4200000000000000ULL;
     uint64_t blackBishops = 0x2400000000000000ULL;
@@ -29,12 +31,12 @@ struct Board
     uint64_t blackQueens  = 0x0800000000000000ULL;
     uint64_t blackKings   = 0x1000000000000000ULL;
 
-    static constexpr int Pawn = 0   ;
+    static constexpr int Pawn   = 0;
     static constexpr int Knight = 1;
     static constexpr int Bishop = 2;
-    static constexpr int Rook = 3;
-    static constexpr int Queen = 4;
-    static constexpr int King = 5;
+    static constexpr int Rook   = 3;
+    static constexpr int Queen  = 4;
+    static constexpr int King   = 5;
 
     bool whiteKingMoved = false;
     bool whiteRooksMoved[2] = {false, false};
@@ -54,7 +56,8 @@ struct Board
     uint64_t zobristEnPassant[8];
     uint64_t zobristSideToMove;
 
-    
+    Test* test = nullptr;
+
 
     static std::vector<int> bitboardToIndices(uint64_t bitboard);
 

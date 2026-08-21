@@ -1,6 +1,3 @@
-set(CMAKE_TOOLCHAIN_FILE "C:/Users/maana/vcpkg/scripts/buildsystems/vcpkg.cmake" CACHE STRING "Vcpkg toolchain file")
-set(VCPKG_TARGET_TRIPLET "x64-windows-static" CACHE STRING "Vcpkg target triplet")
-
 cmake_minimum_required(VERSION 3.21)
 project(scene_opengl)
 
@@ -18,9 +15,10 @@ add_executable(scene_opengl
     openglCode/src/stb.cpp
     openglCode/src/texture.cpp
     src/board.cpp
+    src/ai.cpp
+    src/test.cpp
     # src/main.cpp
     src/aiMain.cpp
-    src/ai.cpp
 )
 
 

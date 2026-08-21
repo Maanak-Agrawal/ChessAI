@@ -220,7 +220,7 @@ Board AI::decodeFen(std::string fen)
     return b;
 }
 
-double AI::pieceValue(const int piece, int index, bool white)
+double AI::pieceValue(const int piece, int index, const bool white)
 {
     if (!white)
     {
@@ -266,31 +266,32 @@ double AI::minimax(int depth, bool white, Move& bestMoveAtRoot, double alpha, do
         return eval();
     }
 
-    auto it = transpositionTable.find(board.zobristHash);
-    if (it != transpositionTable.end() && it->second.depth >= depth)
-    {
-        TTEntry entry = it->second;
-        if (entry.type == TTEntry::EXACT)
-        {
-            return entry.eval;
-        }
-        else if (entry.type == TTEntry::LOWERBOUND && entry.eval > alpha)
-        {
-            alpha = entry.eval;
-        }
-        else if (entry.type == TTEntry::UPPERBOUND && entry.eval < beta)
-        {
-            beta = entry.eval;
-        }
+    // auto it = transpositionTable.find(board.zobristHash);
+    // if (it != transpositionTable.end() && it->second.depth >= depth)
+    // {
+    //     TTEntry entry = it->second;
+    //     if (entry.type == TTEntry::EXACT)
+    //     {
+    //         return entry.eval;
+    //     }
+    //     else if (entry.type == TTEntry::LOWERBOUND && entry.eval > alpha)
+    //     {
+    //         alpha = entry.eval;
+    //     }
+    //     else if (entry.type == TTEntry::UPPERBOUND && entry.eval < beta)
+    //     {
+    //         beta = entry.eval;
+    //     }
 
-        if (alpha >= beta)
-        {
-            return entry.eval;
-        }
-    }
+    //     if (alpha >= beta)
+    //     {
+    //         return entry.eval;
+    //     }
+    // }
 
     double bestEval = white ? -INFINITY : INFINITY;
     double originalAlpha = alpha;
+    double originalBeta = beta;
 
     Move localBest(-1, -1, -1, false);
     Move dummy(-1, -1, -1, false);
@@ -298,10 +299,38 @@ double AI::minimax(int depth, bool white, Move& bestMoveAtRoot, double alpha, do
     {
         for (int sq : board.getPieces(p, white))
         {
-            // make sure piece stil there
-            assert(board.whiteOccupied(sq) == white && "Piece disappeared before generating moves! (or getPieces is returning the wrong color)");
-
             std::vector<Move> moves = board.legalMoves(p, sq);
+            if (moves.size() == 0)
+            {
+                continue;
+            }
+            int i = 0;
+            for (Move& m : moves)
+            {
+                // if (m.white != board.whiteTurn || m.sourceIndex != sq || board.whiteOccupied(m.sourceIndex) != m.white)
+                if (m.white != board.whiteTurn)
+                {
+                    i++;
+                    continue;
+                }
+            }
+            if (i == moves.size())
+            {
+                std::cout << "INCORRECT PIECE COLOR\n";
+                std::cout << "\tpiece: " << p << '\n';
+                std::cout << "\tsq: " << sq << '\n';
+                std::cout << "Correct color: " << board.whiteTurn << "\tColor recieved: " << moves[0].white << '\n';
+                std::cout << "Color requested: " << white << "\tColor we SHOULD have requested: " << board.whiteTurn << '\n';
+
+                std::cout << "Move at index 0\n";
+                std::cout << "\tSource: " << moves[0].sourceIndex << "\n";
+                std::cout << "\tDestination: " << moves[0].destinationIndex << "\n";
+                std::cout << "\tPiece: " << moves[0].piece << "\n";
+                std::cout << "\tMove Type: " << moves[0].type << "\n";
+                std::cout << "\tColor " << (moves[0].white ? "white" : "black") << "\n";
+            }
+
+            
 
             // prioritize captures and checks
             std::sort(moves.begin(), moves.end(), [](const Move& a, const Move& b) {
@@ -311,21 +340,25 @@ double AI::minimax(int depth, bool white, Move& bestMoveAtRoot, double alpha, do
                 return false;
             });
 
-            for (Move m : moves)
+            for (Move& m : moves)
             {
-                uint64_t before = board.zobristHash;
                 Undo undo;
+                uint64_t before = board.zobristHash;
                 board.movePiece(m, &undo);
                 // if this triggers then the move generated is the wrong color
                 if (!(undo.movedPiece == board.Pawn || undo.movedPiece == board.Knight || undo.movedPiece == board.Bishop || undo.movedPiece == board.Rook || undo.movedPiece == board.Queen ||undo.movedPiece == board.King))
                 {
+                    std::cout << "test\n";
                     continue;
                 }
-                // double eval = minimax(depth - 1, !white, dummy, alpha, beta);
                 double eval = minimax(depth - 1, board.whiteTurn, dummy, alpha, beta);
+                if (undo.capturedPiece)
+                {
+                    eval -= undo.capturedPiece - m.piece;
+                }
                 board.unmove(undo);
 
-                assert(board.zobristHash == before);
+                assert(board.zobristHash == before && "zobrist hash failed to be reconstructed.");
 
                 if (white)
                 {
@@ -355,16 +388,17 @@ double AI::minimax(int depth, bool white, Move& bestMoveAtRoot, double alpha, do
             }
         }
     }
-    TTEntry::Type type = TTEntry::EXACT;
-    if (bestEval <= originalAlpha) 
-    {
-        type = TTEntry::UPPERBOUND;
-    }
-    else if (bestEval >= beta)
-    {
-        type = TTEntry::LOWERBOUND;
-    } 
-    transpositionTable[board.zobristHash] = {bestEval, depth, type};
+
+    // TTEntry::Type type = TTEntry::EXACT;
+    // if (bestEval <= originalAlpha) 
+    // {
+    //     type = TTEntry::UPPERBOUND;
+    // }
+    // else if (bestEval >= originalBeta)
+    // {
+    //     type = TTEntry::LOWERBOUND;
+    // } 
+    // transpositionTable[board.zobristHash] = {bestEval, depth, type};
 
     if (depth == SEARCH_DEPTH)
     {
@@ -375,7 +409,7 @@ double AI::minimax(int depth, bool white, Move& bestMoveAtRoot, double alpha, do
 }
 
 
-Move AI::search(bool whiteToMove)
+Move AI::search(const bool whiteToMove)
 {
     Move move(-1,-1,-1,false);
     minimax(SEARCH_DEPTH, whiteToMove, move, -INFINITY, INFINITY);
@@ -384,10 +418,24 @@ Move AI::search(bool whiteToMove)
 
 void AI::runSelf()
 {
-    std::cout << "PRETEND LIKE THIS IS RUNNING A GAME!!\n";
+    Undo undo;
+    std::cout << "Begginning search\n";
+    auto start = std::chrono::high_resolution_clock::now();
+
+    Move move = search(board.whiteTurn);
+
+    auto end = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    std::cout << "Search Complete in " << duration << "milliseconds\n";
+
+    if (move.sourceIndex == -1)
+    {
+        return;
+    }
+    board.movePiece(move, &undo);
 }
 
-void AI::runPlayer(Move& playerMove, bool movePlayer)
+void AI::runPlayer(Move& playerMove, const bool movePlayer)
 {
     Undo undo;
     if (movePlayer)
@@ -399,10 +447,13 @@ void AI::runPlayer(Move& playerMove, bool movePlayer)
     {
         std::cout << "Begginning search\n";
         auto start = std::chrono::high_resolution_clock::now();
+
         Move move = search(board.whiteTurn);
+
         auto end = std::chrono::high_resolution_clock::now();
         auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
         std::cout << "Search Complete in " << duration << "milliseconds\n";
+
         if (move.sourceIndex == -1)
         {
             return;

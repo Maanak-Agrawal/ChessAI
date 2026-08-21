@@ -65,7 +65,7 @@ class AI
         Board& getBoard();
 
         void runSelf();
-        void runPlayer(Move& playerMove, bool movePlayer);
+        void runPlayer(Move& playerMove, const bool movePlayer);
 
     private:
         Board board;
@@ -156,15 +156,12 @@ class AI
         };
 
         
-        const int SEARCH_DEPTH = 4;
+        const int SEARCH_DEPTH = 5;
 
         double eval();
-        double pieceValue(const int piece, int index, bool white);
-        Move search(bool whiteToMove);
+        double pieceValue(const int piece, int index, const bool white);
+        Move search(const bool whiteToMove);
         double minimax(int depth, bool maximizingPlayer, Move& bestMoveAtRoot, double alpha, double beta);
 };
-
-
-
 
 #endif
